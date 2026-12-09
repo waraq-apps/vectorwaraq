@@ -1011,8 +1011,8 @@ mod tests {
     /// it; the word elsewhere in the head does not count.
     #[test]
     fn sniff_reads_the_format_member() {
-        // `vectorwaraq` with its second `c` written as a JSON escape.
-        let escaped = [br#"{"format":"vector\"#.as_slice(), br#"u0063raft","version":4,"document":{}}"#].concat();
+        // `vectorwaraq` with its `w` written as a JSON escape.
+        let escaped = [br#"{"format":"vector\"#.as_slice(), br#"u0077araq","version":4,"document":{}}"#].concat();
         assert!(sniff(&escaped));
         assert!(!sniff(br#"{"format":"other","generator":"vectorwaraq"}"#));
         assert!(!sniff(br#"{"names":["vectorwaraq"],"format":"svg"}"#));

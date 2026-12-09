@@ -1196,1306 +1196,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "waraq"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "waraq-automation",
- "waraq-behavior",
- "waraq-browse",
- "waraq-cms",
- "waraq-color-ui",
- "waraq-control",
- "waraq-dialogs",
- "waraq-draw",
- "waraq-font-catalog",
- "waraq-font-manager",
- "waraq-host",
- "waraq-i18n",
- "waraq-imaging",
- "waraq-keymap",
- "waraq-layers",
- "waraq-menu",
- "waraq-pages",
- "waraq-pdf",
- "waraq-platform",
- "waraq-print",
- "waraq-quit",
- "waraq-review",
- "waraq-settings",
- "waraq-table",
- "waraq-text",
- "waraq-theme",
- "waraq-theme-editor",
- "waraq-theme-store",
- "waraq-timeline",
- "waraq-tracked",
- "waraq-ui",
- "waraq-update",
- "waraq-wayland",
- "waraq-window",
- "egui",
- "toml",
-]
-
-[[package]]
-name = "waraq-affinity"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "crc32fast",
- "flate2",
- "image",
- "ruzstd",
-]
-
-[[package]]
-name = "waraq-ai-agents"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-ai-integrations?rev=d94a3593adcff504eaaad9e5aee4c84fd2f07a72#d94a3593adcff504eaaad9e5aee4c84fd2f07a72"
-dependencies = [
- "dirs",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "waraq-appkit"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "block2 0.6.2",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "objc2-core-graphics",
- "objc2-foundation 0.3.2",
-]
-
-[[package]]
-name = "waraq-atomic"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "rustix 1.1.6",
- "winapi-util",
-]
-
-[[package]]
-name = "waraq-automation"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "base64 0.23.1",
- "waraq-behavior",
- "waraq-control",
- "waraq-host",
- "waraq-keymap",
- "waraq-platform",
- "waraq-theme",
- "waraq-ui",
- "egui",
- "getrandom 0.3.4",
- "hmac 0.12.1",
- "log",
- "png 0.17.16",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "thiserror 2.0.21",
- "web-time",
-]
-
-[[package]]
-name = "waraq-behavior"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "accesskit",
- "bitflags 2.13.2",
- "waraq-host",
- "waraq-i18n",
- "waraq-keymap",
- "waraq-theme",
- "waraq-tracked",
- "waraq-ui-macros",
- "emath",
- "kurbo 0.13.1",
- "serde",
- "smallvec",
-]
-
-[[package]]
-name = "waraq-browse"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "waraq-behavior",
- "waraq-docpath",
- "waraq-host",
- "waraq-i18n",
- "waraq-platform",
- "waraq-settings",
- "waraq-theme",
- "waraq-ui",
- "egui",
- "kurbo 0.13.1",
- "serde",
-]
-
-[[package]]
-name = "waraq-cdr"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "waraq-codepage",
- "crc32fast",
- "flate2",
-]
-
-[[package]]
-name = "waraq-cloud-ui"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "egui",
-]
-
-[[package]]
-name = "waraq-cms"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "md-5",
- "rayon",
-]
-
-[[package]]
-name = "waraq-codepage"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-
-[[package]]
-name = "waraq-color-ui"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "waraq-behavior",
- "waraq-cms",
- "waraq-host",
- "waraq-i18n",
- "waraq-keymap",
- "waraq-platform",
- "waraq-settings",
- "waraq-theme",
- "waraq-ui",
- "waraq-window",
- "egui",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "waraq-control"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "waraq-ai-agents",
- "waraq-atomic",
- "waraq-control-protocol",
- "waraq-flags",
- "waraq-platform",
- "dirs",
- "log",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "waraq-control-protocol"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "getrandom 0.3.4",
- "serde_json",
- "subtle",
-]
-
-[[package]]
-name = "waraq-dds"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "rayon",
-]
-
-[[package]]
-name = "waraq-dialogs"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "block2 0.6.2",
- "waraq-appkit",
- "waraq-atomic",
- "waraq-behavior",
- "waraq-browse",
- "waraq-host",
- "waraq-i18n",
- "waraq-platform",
- "waraq-ui",
- "egui",
- "futures-lite",
- "log",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "objc2-foundation 0.3.2",
- "raw-window-handle",
- "rfd",
- "serde_json",
- "zbus",
-]
-
-[[package]]
-name = "waraq-doc"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "blake3",
- "waraq-ecproj-format",
- "waraq-pwaraq-format",
- "waraq-vectorwaraq-format",
- "flate2",
- "ruzstd",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "waraq-docpath"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "serde",
-]
-
-[[package]]
-name = "waraq-draw"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "waraq-behavior",
- "waraq-color-ui",
- "waraq-host",
- "waraq-i18n",
- "waraq-keymap",
- "waraq-settings",
- "waraq-theme",
- "waraq-ui",
- "egui",
- "kurbo 0.13.1",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "waraq-dwg"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "acadrust",
- "waraq-dxf",
- "log",
-]
-
-[[package]]
-name = "waraq-dxf"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "waraq-codepage",
- "encoding_rs",
- "kurbo 0.13.1",
- "log",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "waraq-ecproj-format"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "waraq-eps"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-
-[[package]]
-name = "waraq-flags"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "waraq-atomic",
- "dirs",
- "toml_edit",
-]
-
-[[package]]
-name = "waraq-font-catalog"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "waraq-font-os-windows",
- "fontique",
- "harfrust 0.13.3",
- "kurbo 0.13.1",
- "skrifa 0.47.0",
- "thiserror 2.0.21",
- "unicode-bidi",
- "unicode-segmentation",
- "windows-registry",
-]
-
-[[package]]
-name = "waraq-font-manager"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "waraq-behavior",
- "waraq-font-catalog",
- "waraq-font-store",
- "waraq-fonts-build",
- "waraq-host",
- "waraq-i18n",
- "waraq-theme",
- "waraq-ui",
- "egui",
- "epaint_default_fonts",
- "log",
- "serde",
- "skrifa 0.47.0",
-]
-
-[[package]]
-name = "waraq-font-os-windows"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "windows",
- "windows-registry",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "waraq-font-store"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "cap-primitives",
- "waraq-atomic",
- "waraq-font-catalog",
- "waraq-font-os-windows",
- "flate2",
- "log",
- "ruzstd",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "skrifa 0.47.0",
- "tar",
- "thiserror 2.0.21",
- "toml",
- "ureq",
- "wuff",
-]
-
-[[package]]
-name = "waraq-fonts-build"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-
-[[package]]
-name = "waraq-geom"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "kurbo 0.13.1",
- "serde",
-]
-
-[[package]]
-name = "waraq-gif"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "gif",
-]
-
-[[package]]
-name = "waraq-gzip"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "flate2",
-]
-
-[[package]]
-name = "waraq-host"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "bitflags 2.13.2",
- "waraq-i18n",
- "egui",
- "serde",
- "toml",
- "web-time",
-]
-
-[[package]]
-name = "waraq-i18n"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "brotli 9.1.3",
- "brotli-decompressor 6.3.2",
- "chrono",
- "fixed_decimal",
- "icu_calendar",
- "icu_collator",
- "icu_datetime",
- "icu_decimal",
- "icu_locale_core",
- "icu_locale_fallback",
- "icu_normalizer",
- "icu_plurals",
- "icu_properties",
- "icu_provider",
- "icu_provider_adapters",
- "icu_provider_blob",
- "icu_time",
- "log",
- "objc2-foundation 0.3.2",
- "sys-locale",
- "unicode-bidi",
- "windows-registry",
- "writeable",
-]
-
-[[package]]
-name = "waraq-image-codecs"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "waraq-dds",
- "waraq-jpeg",
- "waraq-metadata",
- "waraq-tiff",
- "crc32fast",
- "exr",
- "flate2",
- "half",
- "hayro-jpeg2000",
- "image",
- "image-webp",
- "jpeg-encoder 0.7.1",
- "png 0.18.1",
- "rayon",
- "serde_json",
- "thiserror 2.0.21",
- "tiff",
- "zune-core",
- "zune-jpeg",
- "zune-jpegxl",
-]
-
-[[package]]
-name = "waraq-imaging"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "waraq-behavior",
- "waraq-color-ui",
- "waraq-host",
- "waraq-i18n",
- "waraq-keymap",
- "waraq-theme",
- "waraq-ui",
- "egui",
- "kurbo 0.13.1",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "waraq-jpeg"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "waraq-jxl"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "brotli-decompressor 5.0.3",
- "jixel",
- "jxl-oxide",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "waraq-keymap"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "waraq-host",
- "waraq-i18n",
- "waraq-tracked",
- "waraq-ui-macros",
- "waraq-xml",
- "egui",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "waraq-layers"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "waraq-behavior",
- "waraq-i18n",
- "waraq-keymap",
- "waraq-theme",
- "waraq-ui",
- "egui",
- "serde",
-]
-
-[[package]]
-name = "waraq-menu"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "waraq-behavior",
- "waraq-host",
- "waraq-i18n",
- "waraq-keymap",
- "waraq-quit",
- "waraq-theme",
- "waraq-ui",
- "waraq-window",
- "egui",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "waraq-metadata"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "brotli-decompressor 6.3.2",
- "chrono",
- "waraq-tiff",
- "quick-xml 0.41.0",
- "serde",
-]
-
-[[package]]
-name = "waraq-metafile"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "encoding_rs",
- "image",
- "kurbo 0.13.1",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "waraq-mime"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "chrono",
- "waraq-codepage",
- "encoding_rs",
-]
-
-[[package]]
-name = "waraq-nightly"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "uds_windows",
- "winsafe",
-]
-
-[[package]]
-name = "waraq-pages"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "waraq-behavior",
- "waraq-keymap",
- "waraq-text",
- "waraq-theme",
- "waraq-ui",
- "egui",
- "kurbo 0.13.1",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "waraq-pathops"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "waraq-geom",
- "kurbo 0.13.1",
- "linesweeper",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "waraq-pbr"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "waraq-texture",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "waraq-pwaraq-format"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "flate2",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "waraq-pdf"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "hayro-interpret",
- "hayro-syntax",
- "krilla",
- "serde",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "waraq-platform"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "async-channel",
- "async-io",
- "async-process",
- "waraq-appkit",
- "waraq-atomic",
- "waraq-docpath",
- "waraq-host",
- "waraq-i18n",
- "waraq-theme",
- "futures-lite",
- "js-sys",
- "log",
- "notify",
- "objc2-app-kit 0.3.2",
- "objc2-core-foundation",
- "objc2-core-graphics",
- "rfd",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
- "web-time",
- "windows",
- "x11rb",
- "xcap",
- "zbus",
-]
-
-[[package]]
-name = "waraq-plotter"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "kurbo 0.13.1",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "waraq-print"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "waraq-behavior",
- "waraq-host",
- "waraq-theme",
- "waraq-ui",
- "waraq-winprint-gdi",
- "egui",
- "js-sys",
- "log",
- "miniz_oxide 0.9.1",
- "roxmltree 0.21.2",
- "serde",
- "serde_json",
- "tempfile",
- "wasm-bindgen",
- "web-sys",
- "winprint",
- "winsafe",
-]
-
-[[package]]
-name = "waraq-proof"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "log",
- "miniz_oxide 0.9.1",
- "toml",
- "unicode-normalization",
-]
-
-[[package]]
-name = "waraq-ps"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "waraq-eps",
- "flate2",
- "kurbo 0.13.1",
- "miniz_oxide 0.8.9",
- "pdf-writer",
- "skrifa 0.47.0",
- "weezl 0.1.12",
-]
-
-[[package]]
-name = "waraq-psd"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "encoding_rs",
- "flate2",
- "rayon",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "waraq-quit"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "dispatch2",
- "egui",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "wasm-bindgen",
- "web-sys",
-]
-
-[[package]]
-name = "waraq-raster3d"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "rayon",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "waraq-review"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "base64 0.23.1",
- "waraq-behavior",
- "waraq-host",
- "waraq-i18n",
- "waraq-keymap",
- "waraq-pages",
- "waraq-theme",
- "waraq-ui",
- "egui",
- "image",
- "kurbo 0.13.1",
- "serde",
-]
-
-[[package]]
-name = "waraq-settings"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "waraq-atomic",
- "waraq-host",
- "dirs",
- "log",
- "serde",
- "serde_json",
- "toml",
- "toml_edit",
- "web-sys",
- "web-time",
-]
-
-[[package]]
-name = "waraq-stream-codecs"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "fax",
- "hayro-ccitt",
- "hayro-jbig2",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "waraq-svg"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "waraq-geom",
- "waraq-image-codecs",
- "waraq-pathops",
- "waraq-xml",
- "data-url",
- "flate2",
- "gif",
- "image-webp",
- "kurbo 0.13.1",
- "quick-xml 0.41.0",
- "resvg 0.48.1",
- "roxmltree 0.21.2",
- "thiserror 2.0.21",
- "usvg 0.48.1",
-]
-
-[[package]]
-name = "waraq-table"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "waraq-behavior",
- "waraq-keymap",
- "waraq-theme",
- "waraq-ui",
- "egui",
-]
-
-[[package]]
-name = "waraq-text"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "waraq-behavior",
- "waraq-font-manager",
- "waraq-host",
- "waraq-keymap",
- "waraq-theme",
- "waraq-ui",
- "egui",
- "hypher",
- "miniz_oxide 0.8.9",
- "regex",
- "regex-syntax",
- "serde",
- "serde_json",
- "unicode-bidi",
- "unicode-bidi-mirroring",
- "unicode-general-category",
- "unicode-linebreak",
- "unicode-segmentation",
-]
-
-[[package]]
-name = "waraq-texture"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "waraq-theme"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "bitflags 2.13.2",
- "waraq-tracked",
- "waraq-ui-macros",
- "ecolor",
- "log",
- "serde",
- "serde_json",
- "smallvec",
-]
-
-[[package]]
-name = "waraq-theme-editor"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "waraq-behavior",
- "waraq-theme",
- "waraq-ui",
- "egui",
-]
-
-[[package]]
-name = "waraq-theme-store"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "waraq-atomic",
- "waraq-behavior",
- "waraq-theme",
- "waraq-ui",
- "dirs",
- "egui",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "waraq-tiff"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "serde",
- "thiserror 2.0.21",
- "tiff",
-]
-
-[[package]]
-name = "waraq-time"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "serde",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "waraq-timeline"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "waraq-behavior",
- "waraq-keymap",
- "waraq-theme",
- "waraq-time",
- "waraq-ui",
- "egui",
- "serde",
- "web-time",
-]
-
-[[package]]
-name = "waraq-tracked"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-
-[[package]]
-name = "waraq-ui"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "waraq-cloud-ui",
- "waraq-ui-canvas",
- "waraq-ui-contract",
- "waraq-ui-panels",
- "waraq-ui-patterns",
- "waraq-ui-shell",
- "waraq-ui-widgets",
-]
-
-[[package]]
-name = "waraq-ui-canvas"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "waraq-behavior",
- "waraq-font-catalog",
- "waraq-i18n",
- "waraq-keymap",
- "waraq-theme",
- "waraq-ui-macros",
- "waraq-ui-panels",
- "egui",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "waraq-ui-contract"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "accesskit",
- "waraq-behavior",
- "waraq-codepage",
- "waraq-font-catalog",
- "waraq-fonts-build",
- "waraq-host",
- "waraq-i18n",
- "waraq-keymap",
- "waraq-platform",
- "waraq-quit",
- "waraq-settings",
- "waraq-svg",
- "waraq-theme",
- "waraq-tracked",
- "waraq-ui-macros",
- "waraq-window",
- "egui",
- "epaint_default_fonts",
- "flate2",
- "inventory",
- "log",
- "scoped-tls",
- "serde",
- "serde_json",
- "siphasher",
- "skrifa 0.44.0",
- "smallvec",
- "toml",
- "typeid",
- "wasm-bindgen-futures",
- "web-time",
-]
-
-[[package]]
-name = "waraq-ui-macros"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "proc-macro-crate",
- "proc-macro2",
- "quote",
- "syn 2.0.119",
-]
-
-[[package]]
-name = "waraq-ui-panels"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "waraq-behavior",
- "waraq-host",
- "waraq-i18n",
- "waraq-keymap",
- "waraq-quit",
- "waraq-theme",
- "waraq-ui-macros",
- "waraq-ui-widgets",
- "egui",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "waraq-ui-patterns"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "waraq-behavior",
- "waraq-host",
- "waraq-i18n",
- "waraq-keymap",
- "waraq-pdf",
- "waraq-theme",
- "waraq-ui-macros",
- "waraq-ui-panels",
- "egui",
- "serde",
- "serde_json",
- "toml",
- "toml_edit",
- "zeroize",
-]
-
-[[package]]
-name = "waraq-ui-shell"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "waraq-behavior",
- "waraq-host",
- "waraq-i18n",
- "waraq-platform",
- "waraq-svg",
- "waraq-theme",
- "waraq-ui-macros",
- "waraq-ui-panels",
- "waraq-window",
- "eframe",
- "egui",
- "raw-window-handle",
- "serde",
- "web-time",
- "winit",
-]
-
-[[package]]
-name = "waraq-ui-widgets"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "waraq-behavior",
- "waraq-host",
- "waraq-i18n",
- "waraq-keymap",
- "waraq-svg",
- "waraq-theme",
- "waraq-ui-contract",
- "waraq-ui-macros",
- "egui",
- "log",
- "serde",
- "smallvec",
- "unicode-segmentation",
-]
-
-[[package]]
-name = "waraq-update"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "base64 0.22.1",
- "chrono",
- "waraq-host",
- "waraq-theme",
- "waraq-ui",
- "dunce",
- "ed25519-dalek",
- "egui",
- "flate2",
- "image",
- "log",
- "plist",
- "rustix 1.1.6",
- "semver",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "tar",
- "tempfile",
- "toml",
- "ureq",
- "verifysign",
- "winreg",
- "winsafe",
- "zip",
-]
-
-[[package]]
-name = "waraq-vectorwaraq-format"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "flate2",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "waraq-wayland"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "raw-window-handle",
- "rustix 1.1.6",
- "wayland-backend",
- "wayland-client",
- "wayland-protocols",
-]
-
-[[package]]
-name = "waraq-web-api"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "js-sys",
- "serde_json",
- "wasm-bindgen",
- "wasm-bindgen-futures",
-]
-
-[[package]]
-name = "waraq-win32"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "windows-sys 0.61.2",
- "winsafe",
-]
-
-[[package]]
-name = "waraq-window"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "waraq-appkit",
- "waraq-atomic",
- "waraq-behavior",
- "waraq-host",
- "waraq-settings",
- "waraq-win32",
- "egui",
- "muda",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "objc2-foundation 0.3.2",
- "raw-window-handle",
- "serde",
- "serde_json",
- "wayland-client",
- "winsafe",
- "x11rb",
-]
-
-[[package]]
-name = "waraq-winprint-gdi"
-version = "0.1.0"
-source = "git+https://github.com/storytold/winprint.rs?rev=64e7afd4d1483512385012c340ecaaaf0f3beb7f#64e7afd4d1483512385012c340ecaaaf0f3beb7f"
-dependencies = [
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "waraq-xml"
-version = "0.1.0"
-source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
-dependencies = [
- "quick-xml 0.41.0",
- "serde",
- "thiserror 2.0.21",
-]
-
-[[package]]
 name = "crc32fast"
 version = "1.5.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -8079,8 +6779,6 @@ dependencies = [
  "block2 0.6.2",
  "chrono",
  "clipboard-win",
- "waraq",
- "waraq-nightly",
  "eframe",
  "egui",
  "egui_extras",
@@ -8102,6 +6800,8 @@ dependencies = [
  "vectorwaraq-render",
  "vectorwaraq-text",
  "vectorwaraq-ui-egui",
+ "waraq",
+ "waraq-nightly",
  "wayland-backend",
  "wayland-client",
  "wayland-protocols",
@@ -8121,10 +6821,10 @@ dependencies = [
 name = "vectorwaraq-affinity"
 version = "0.25.4"
 dependencies = [
- "waraq-affinity",
- "waraq-image-codecs",
  "proptest",
  "vectorwaraq-affinity",
+ "waraq-affinity",
+ "waraq-image-codecs",
 ]
 
 [[package]]
@@ -8151,11 +6851,6 @@ name = "vectorwaraq-cad"
 version = "0.25.4"
 dependencies = [
  "acadrust",
- "waraq-docpath",
- "waraq-dwg",
- "waraq-dxf",
- "waraq-image-codecs",
- "waraq-plotter",
  "image",
  "kurbo 0.13.1",
  "serde_json",
@@ -8166,6 +6861,11 @@ dependencies = [
  "vectorwaraq-geom",
  "vectorwaraq-pathops",
  "vectorwaraq-text",
+ "waraq-docpath",
+ "waraq-dwg",
+ "waraq-dxf",
+ "waraq-image-codecs",
+ "waraq-plotter",
  "web-time",
 ]
 
@@ -8173,8 +6873,6 @@ dependencies = [
 name = "vectorwaraq-cli"
 version = "0.25.4"
 dependencies = [
- "waraq",
- "waraq-dwg",
  "log",
  "objc2-core-foundation",
  "objc2-core-text",
@@ -8190,6 +6888,8 @@ dependencies = [
  "vectorwaraq-svg",
  "vectorwaraq-testkit",
  "vectorwaraq-text",
+ "waraq",
+ "waraq-dwg",
  "windows",
  "winsafe",
 ]
@@ -8198,9 +6898,6 @@ dependencies = [
 name = "vectorwaraq-color"
 version = "0.25.4"
 dependencies = [
- "waraq-cms",
- "waraq-color-ui",
- "waraq-theme",
  "kurbo 0.13.1",
  "moxcms",
  "proptest",
@@ -8208,18 +6905,21 @@ dependencies = [
  "serde_json",
  "sha2 0.10.9",
  "thiserror 2.0.21",
+ "waraq-cms",
+ "waraq-color-ui",
+ "waraq-theme",
 ]
 
 [[package]]
 name = "vectorwaraq-cut"
 version = "0.25.4"
 dependencies = [
- "waraq-plotter",
  "kurbo 0.13.1",
  "serde_json",
  "thiserror 2.0.21",
  "vectorwaraq-doc",
  "vectorwaraq-geom",
+ "waraq-plotter",
 ]
 
 [[package]]
@@ -8227,9 +6927,6 @@ name = "vectorwaraq-doc"
 version = "0.25.4"
 dependencies = [
  "chrono",
- "waraq-i18n",
- "waraq-image-codecs",
- "waraq-stream-codecs",
  "flate2",
  "image",
  "jpeg-encoder 0.6.1",
@@ -8243,6 +6940,9 @@ dependencies = [
  "vectorwaraq-color",
  "vectorwaraq-doc",
  "vectorwaraq-geom",
+ "waraq-i18n",
+ "waraq-image-codecs",
+ "waraq-stream-codecs",
  "zune-jpeg",
 ]
 
@@ -8250,9 +6950,6 @@ dependencies = [
 name = "vectorwaraq-effects"
 version = "0.25.4"
 dependencies = [
- "waraq-image-codecs",
- "waraq-raster3d",
- "waraq-svg",
  "image",
  "kurbo 0.13.1",
  "serde_json",
@@ -8265,6 +6962,9 @@ dependencies = [
  "vectorwaraq-text",
  "vectorwaraq-three-d",
  "vectorwaraq-trace",
+ "waraq-image-codecs",
+ "waraq-raster3d",
+ "waraq-svg",
  "wat",
 ]
 
@@ -8275,18 +6975,6 @@ dependencies = [
  "apple-native-keyring-store",
  "cfb",
  "chrono",
- "waraq-cdr",
- "waraq-codepage",
- "waraq-doc",
- "waraq-docpath",
- "waraq-dwg",
- "waraq-font-catalog",
- "waraq-font-store",
- "waraq-image-codecs",
- "waraq-jxl",
- "waraq-proof",
- "waraq-stream-codecs",
- "waraq-xml",
  "crc32fast",
  "encoding_rs",
  "flate2",
@@ -8336,6 +7024,18 @@ dependencies = [
  "vectorwaraq-three-d",
  "vectorwaraq-tools",
  "vectorwaraq-trace",
+ "waraq-cdr",
+ "waraq-codepage",
+ "waraq-doc",
+ "waraq-docpath",
+ "waraq-dwg",
+ "waraq-font-catalog",
+ "waraq-font-store",
+ "waraq-image-codecs",
+ "waraq-jxl",
+ "waraq-proof",
+ "waraq-stream-codecs",
+ "waraq-xml",
  "wat",
  "windows-native-keyring-store",
  "zbus-secret-service-keyring-store",
@@ -8347,11 +7047,6 @@ dependencies = [
 name = "vectorwaraq-eps"
 version = "0.25.4"
 dependencies = [
- "waraq-eps",
- "waraq-image-codecs",
- "waraq-pdf",
- "waraq-ps",
- "waraq-stream-codecs",
  "encoding_rs",
  "fax",
  "flate2",
@@ -8373,14 +7068,17 @@ dependencies = [
  "vectorwaraq-render",
  "vectorwaraq-testkit",
  "vectorwaraq-text",
+ "waraq-eps",
+ "waraq-image-codecs",
+ "waraq-pdf",
+ "waraq-ps",
+ "waraq-stream-codecs",
 ]
 
 [[package]]
 name = "vectorwaraq-format"
 version = "0.25.4"
 dependencies = [
- "waraq-gzip",
- "waraq-vectorwaraq-format",
  "flate2",
  "proptest",
  "rustix 1.1.6",
@@ -8391,6 +7089,8 @@ dependencies = [
  "vectorwaraq-doc",
  "vectorwaraq-geom",
  "vectorwaraq-testkit",
+ "waraq-gzip",
+ "waraq-vectorwaraq-format",
 ]
 
 [[package]]
@@ -8409,18 +7109,16 @@ name = "vectorwaraq-js"
 version = "0.25.4"
 dependencies = [
  "chrono",
- "waraq-xml",
  "getrandom 0.4.3",
  "proptest",
  "unicode-properties",
+ "waraq-xml",
 ]
 
 [[package]]
 name = "vectorwaraq-mcp"
 version = "0.25.4"
 dependencies = [
- "waraq",
- "waraq-image-codecs",
  "image",
  "log",
  "proptest",
@@ -8434,14 +7132,14 @@ dependencies = [
  "vectorwaraq-svg",
  "vectorwaraq-testkit",
  "vectorwaraq-tools",
+ "waraq",
+ "waraq-image-codecs",
 ]
 
 [[package]]
 name = "vectorwaraq-metafile"
 version = "0.25.4"
 dependencies = [
- "waraq-image-codecs",
- "waraq-metafile",
  "image",
  "kurbo 0.13.1",
  "vectorwaraq-brush",
@@ -8451,6 +7149,8 @@ dependencies = [
  "vectorwaraq-geom",
  "vectorwaraq-pathops",
  "vectorwaraq-text",
+ "waraq-image-codecs",
+ "waraq-metafile",
 ]
 
 [[package]]
@@ -8471,10 +7171,6 @@ version = "0.25.4"
 dependencies = [
  "aes 0.8.4",
  "chrono",
- "waraq",
- "waraq-image-codecs",
- "waraq-stream-codecs",
- "waraq-xml",
  "flate2",
  "getrandom 0.4.3",
  "image",
@@ -8500,6 +7196,10 @@ dependencies = [
  "vectorwaraq-pdf",
  "vectorwaraq-testkit",
  "vectorwaraq-text",
+ "waraq",
+ "waraq-image-codecs",
+ "waraq-stream-codecs",
+ "waraq-xml",
 ]
 
 [[package]]
@@ -8516,8 +7216,6 @@ dependencies = [
 name = "vectorwaraq-plugins"
 version = "0.25.4"
 dependencies = [
- "waraq-image-codecs",
- "waraq-vectorwaraq-format",
  "log",
  "rustix 1.1.6",
  "serde",
@@ -8529,6 +7227,8 @@ dependencies = [
  "vectorwaraq-geom",
  "vectorwaraq-js",
  "vectorwaraq-plugins",
+ "waraq-image-codecs",
+ "waraq-vectorwaraq-format",
  "wasmi",
  "wasmparser 0.228.0",
  "wat",
@@ -8540,11 +7240,6 @@ name = "vectorwaraq-render"
 version = "0.25.4"
 dependencies = [
  "bytemuck",
- "waraq-gif",
- "waraq-image-codecs",
- "waraq-psd",
- "waraq-stream-codecs",
- "waraq-tiff",
  "flate2",
  "image",
  "jpeg-encoder 0.6.1",
@@ -8562,6 +7257,11 @@ dependencies = [
  "vectorwaraq-text",
  "vello_common",
  "vello_cpu",
+ "waraq-gif",
+ "waraq-image-codecs",
+ "waraq-psd",
+ "waraq-stream-codecs",
+ "waraq-tiff",
  "wat",
  "weezl 0.2.1",
  "winsafe",
@@ -8579,11 +7279,6 @@ dependencies = [
 name = "vectorwaraq-svg"
 version = "0.25.4"
 dependencies = [
- "waraq-docpath",
- "waraq-image-codecs",
- "waraq-mime",
- "waraq-svg",
- "waraq-xml",
  "data-url",
  "flate2",
  "image",
@@ -8606,13 +7301,17 @@ dependencies = [
  "vectorwaraq-render",
  "vectorwaraq-testkit",
  "vectorwaraq-text",
+ "waraq-docpath",
+ "waraq-image-codecs",
+ "waraq-mime",
+ "waraq-svg",
+ "waraq-xml",
 ]
 
 [[package]]
 name = "vectorwaraq-testkit"
 version = "0.25.4"
 dependencies = [
- "waraq-image-codecs",
  "fax",
  "kurbo 0.13.1",
  "proptest",
@@ -8624,15 +7323,13 @@ dependencies = [
  "vectorwaraq-geom",
  "vectorwaraq-render",
  "vectorwaraq-svg",
+ "waraq-image-codecs",
 ]
 
 [[package]]
 name = "vectorwaraq-text"
 version = "0.25.4"
 dependencies = [
- "waraq",
- "waraq-fonts-build",
- "waraq-proof",
  "harfrust 0.13.3",
  "icu_segmenter",
  "kurbo 0.13.1",
@@ -8648,6 +7345,9 @@ dependencies = [
  "vectorwaraq-doc",
  "vectorwaraq-geom",
  "vello_cpu",
+ "waraq",
+ "waraq-fonts-build",
+ "waraq-proof",
  "write-fonts",
 ]
 
@@ -8655,10 +7355,10 @@ dependencies = [
 name = "vectorwaraq-three-d"
 version = "0.25.4"
 dependencies = [
- "waraq-pbr",
  "proptest",
  "vectorwaraq-geom",
  "vectorwaraq-pathops",
+ "waraq-pbr",
 ]
 
 [[package]]
@@ -8674,7 +7374,6 @@ dependencies = [
 name = "vectorwaraq-tools"
 version = "0.25.4"
 dependencies = [
- "waraq-image-codecs",
  "kurbo 0.13.1",
  "serde",
  "serde_json",
@@ -8686,19 +7385,20 @@ dependencies = [
  "vectorwaraq-pathops",
  "vectorwaraq-text",
  "vectorwaraq-tools",
+ "waraq-image-codecs",
 ]
 
 [[package]]
 name = "vectorwaraq-trace"
 version = "0.25.4"
 dependencies = [
- "waraq-image-codecs",
  "image",
  "kurbo 0.13.1",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
  "vectorwaraq-geom",
+ "waraq-image-codecs",
 ]
 
 [[package]]
@@ -8709,9 +7409,6 @@ dependencies = [
  "brotli-decompressor 6.3.2",
  "bytemuck",
  "chrono",
- "waraq",
- "waraq-dwg",
- "waraq-image-codecs",
  "egui",
  "egui_extras",
  "egui_kittest",
@@ -8739,6 +7436,9 @@ dependencies = [
  "vectorwaraq-text",
  "vectorwaraq-three-d",
  "vectorwaraq-tools",
+ "waraq",
+ "waraq-dwg",
+ "waraq-image-codecs",
  "wat",
  "web-time",
 ]
@@ -8747,8 +7447,6 @@ dependencies = [
 name = "vectorwaraq-web"
 version = "0.25.4"
 dependencies = [
- "waraq",
- "waraq-web-api",
  "eframe",
  "egui",
  "egui_extras",
@@ -8759,6 +7457,8 @@ dependencies = [
  "vectorwaraq-format",
  "vectorwaraq-text",
  "vectorwaraq-ui-egui",
+ "waraq",
+ "waraq-web-api",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
@@ -8836,6 +7536,1306 @@ checksum = "29790946404f91d9c5d06f9874efddea1dc06c5efe94541a7d6863108e3a5e4b"
 dependencies = [
  "same-file",
  "winapi-util",
+]
+
+[[package]]
+name = "waraq"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "egui",
+ "toml",
+ "waraq-automation",
+ "waraq-behavior",
+ "waraq-browse",
+ "waraq-cms",
+ "waraq-color-ui",
+ "waraq-control",
+ "waraq-dialogs",
+ "waraq-draw",
+ "waraq-font-catalog",
+ "waraq-font-manager",
+ "waraq-host",
+ "waraq-i18n",
+ "waraq-imaging",
+ "waraq-keymap",
+ "waraq-layers",
+ "waraq-menu",
+ "waraq-pages",
+ "waraq-pdf",
+ "waraq-platform",
+ "waraq-print",
+ "waraq-quit",
+ "waraq-review",
+ "waraq-settings",
+ "waraq-table",
+ "waraq-text",
+ "waraq-theme",
+ "waraq-theme-editor",
+ "waraq-theme-store",
+ "waraq-timeline",
+ "waraq-tracked",
+ "waraq-ui",
+ "waraq-update",
+ "waraq-wayland",
+ "waraq-window",
+]
+
+[[package]]
+name = "waraq-affinity"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "crc32fast",
+ "flate2",
+ "image",
+ "ruzstd",
+]
+
+[[package]]
+name = "waraq-ai-agents"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "dirs",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "waraq-appkit"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "block2 0.6.2",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-core-graphics",
+ "objc2-foundation 0.3.2",
+]
+
+[[package]]
+name = "waraq-atomic"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "rustix 1.1.6",
+ "winapi-util",
+]
+
+[[package]]
+name = "waraq-automation"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "base64 0.23.1",
+ "egui",
+ "getrandom 0.3.4",
+ "hmac 0.12.1",
+ "log",
+ "png 0.17.16",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "thiserror 2.0.21",
+ "waraq-behavior",
+ "waraq-control",
+ "waraq-host",
+ "waraq-keymap",
+ "waraq-platform",
+ "waraq-theme",
+ "waraq-ui",
+ "web-time",
+]
+
+[[package]]
+name = "waraq-behavior"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "accesskit",
+ "bitflags 2.13.2",
+ "emath",
+ "kurbo 0.13.1",
+ "serde",
+ "smallvec",
+ "waraq-host",
+ "waraq-i18n",
+ "waraq-keymap",
+ "waraq-theme",
+ "waraq-tracked",
+ "waraq-ui-macros",
+]
+
+[[package]]
+name = "waraq-browse"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "egui",
+ "kurbo 0.13.1",
+ "serde",
+ "waraq-behavior",
+ "waraq-docpath",
+ "waraq-host",
+ "waraq-i18n",
+ "waraq-platform",
+ "waraq-settings",
+ "waraq-theme",
+ "waraq-ui",
+]
+
+[[package]]
+name = "waraq-cdr"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "crc32fast",
+ "flate2",
+ "waraq-codepage",
+]
+
+[[package]]
+name = "waraq-cloud-ui"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "egui",
+]
+
+[[package]]
+name = "waraq-cms"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "md-5",
+ "rayon",
+]
+
+[[package]]
+name = "waraq-codepage"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+
+[[package]]
+name = "waraq-color-ui"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "egui",
+ "serde",
+ "serde_json",
+ "waraq-behavior",
+ "waraq-cms",
+ "waraq-host",
+ "waraq-i18n",
+ "waraq-keymap",
+ "waraq-platform",
+ "waraq-settings",
+ "waraq-theme",
+ "waraq-ui",
+ "waraq-window",
+]
+
+[[package]]
+name = "waraq-control"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "dirs",
+ "log",
+ "serde",
+ "serde_json",
+ "waraq-ai-agents",
+ "waraq-atomic",
+ "waraq-control-protocol",
+ "waraq-flags",
+ "waraq-platform",
+]
+
+[[package]]
+name = "waraq-control-protocol"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "getrandom 0.3.4",
+ "serde_json",
+ "subtle",
+]
+
+[[package]]
+name = "waraq-dds"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "rayon",
+]
+
+[[package]]
+name = "waraq-dialogs"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "block2 0.6.2",
+ "egui",
+ "futures-lite",
+ "log",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
+ "raw-window-handle",
+ "rfd",
+ "serde_json",
+ "waraq-appkit",
+ "waraq-atomic",
+ "waraq-behavior",
+ "waraq-browse",
+ "waraq-host",
+ "waraq-i18n",
+ "waraq-platform",
+ "waraq-ui",
+ "zbus",
+]
+
+[[package]]
+name = "waraq-doc"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "blake3",
+ "flate2",
+ "ruzstd",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "waraq-ecproj-format",
+ "waraq-pwaraq-format",
+ "waraq-vectorwaraq-format",
+]
+
+[[package]]
+name = "waraq-docpath"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "serde",
+]
+
+[[package]]
+name = "waraq-draw"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "egui",
+ "kurbo 0.13.1",
+ "serde",
+ "serde_json",
+ "waraq-behavior",
+ "waraq-color-ui",
+ "waraq-host",
+ "waraq-i18n",
+ "waraq-keymap",
+ "waraq-settings",
+ "waraq-theme",
+ "waraq-ui",
+]
+
+[[package]]
+name = "waraq-dwg"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "acadrust",
+ "log",
+ "waraq-dxf",
+]
+
+[[package]]
+name = "waraq-dxf"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "encoding_rs",
+ "kurbo 0.13.1",
+ "log",
+ "thiserror 2.0.21",
+ "waraq-codepage",
+]
+
+[[package]]
+name = "waraq-ecproj-format"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "waraq-eps"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+
+[[package]]
+name = "waraq-flags"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "dirs",
+ "toml_edit",
+ "waraq-atomic",
+]
+
+[[package]]
+name = "waraq-font-catalog"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "fontique",
+ "harfrust 0.13.3",
+ "kurbo 0.13.1",
+ "skrifa 0.47.0",
+ "thiserror 2.0.21",
+ "unicode-bidi",
+ "unicode-segmentation",
+ "waraq-font-os-windows",
+ "windows-registry",
+]
+
+[[package]]
+name = "waraq-font-manager"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "egui",
+ "epaint_default_fonts",
+ "log",
+ "serde",
+ "skrifa 0.47.0",
+ "waraq-behavior",
+ "waraq-font-catalog",
+ "waraq-font-store",
+ "waraq-fonts-build",
+ "waraq-host",
+ "waraq-i18n",
+ "waraq-theme",
+ "waraq-ui",
+]
+
+[[package]]
+name = "waraq-font-os-windows"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "windows",
+ "windows-registry",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "waraq-font-store"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "cap-primitives",
+ "flate2",
+ "log",
+ "ruzstd",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "skrifa 0.47.0",
+ "tar",
+ "thiserror 2.0.21",
+ "toml",
+ "ureq",
+ "waraq-atomic",
+ "waraq-font-catalog",
+ "waraq-font-os-windows",
+ "wuff",
+]
+
+[[package]]
+name = "waraq-fonts-build"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+
+[[package]]
+name = "waraq-geom"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "kurbo 0.13.1",
+ "serde",
+]
+
+[[package]]
+name = "waraq-gif"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "gif",
+]
+
+[[package]]
+name = "waraq-gzip"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "flate2",
+]
+
+[[package]]
+name = "waraq-host"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "bitflags 2.13.2",
+ "egui",
+ "serde",
+ "toml",
+ "waraq-i18n",
+ "web-time",
+]
+
+[[package]]
+name = "waraq-i18n"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "brotli 9.1.3",
+ "brotli-decompressor 6.3.2",
+ "chrono",
+ "fixed_decimal",
+ "icu_calendar",
+ "icu_collator",
+ "icu_datetime",
+ "icu_decimal",
+ "icu_locale_core",
+ "icu_locale_fallback",
+ "icu_normalizer",
+ "icu_plurals",
+ "icu_properties",
+ "icu_provider",
+ "icu_provider_adapters",
+ "icu_provider_blob",
+ "icu_time",
+ "log",
+ "objc2-foundation 0.3.2",
+ "sys-locale",
+ "unicode-bidi",
+ "windows-registry",
+ "writeable",
+]
+
+[[package]]
+name = "waraq-image-codecs"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "crc32fast",
+ "exr",
+ "flate2",
+ "half",
+ "hayro-jpeg2000",
+ "image",
+ "image-webp",
+ "jpeg-encoder 0.7.1",
+ "png 0.18.1",
+ "rayon",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tiff",
+ "waraq-dds",
+ "waraq-jpeg",
+ "waraq-metadata",
+ "waraq-tiff",
+ "zune-core",
+ "zune-jpeg",
+ "zune-jpegxl",
+]
+
+[[package]]
+name = "waraq-imaging"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "egui",
+ "kurbo 0.13.1",
+ "serde",
+ "serde_json",
+ "waraq-behavior",
+ "waraq-color-ui",
+ "waraq-host",
+ "waraq-i18n",
+ "waraq-keymap",
+ "waraq-theme",
+ "waraq-ui",
+]
+
+[[package]]
+name = "waraq-jpeg"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "waraq-jxl"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "brotli-decompressor 5.0.3",
+ "jixel",
+ "jxl-oxide",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "waraq-keymap"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "egui",
+ "serde",
+ "serde_json",
+ "waraq-host",
+ "waraq-i18n",
+ "waraq-tracked",
+ "waraq-ui-macros",
+ "waraq-xml",
+]
+
+[[package]]
+name = "waraq-layers"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "egui",
+ "serde",
+ "waraq-behavior",
+ "waraq-i18n",
+ "waraq-keymap",
+ "waraq-theme",
+ "waraq-ui",
+]
+
+[[package]]
+name = "waraq-menu"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "egui",
+ "serde",
+ "serde_json",
+ "waraq-behavior",
+ "waraq-host",
+ "waraq-i18n",
+ "waraq-keymap",
+ "waraq-quit",
+ "waraq-theme",
+ "waraq-ui",
+ "waraq-window",
+]
+
+[[package]]
+name = "waraq-metadata"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "brotli-decompressor 6.3.2",
+ "chrono",
+ "quick-xml 0.41.0",
+ "serde",
+ "waraq-tiff",
+]
+
+[[package]]
+name = "waraq-metafile"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "encoding_rs",
+ "image",
+ "kurbo 0.13.1",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "waraq-mime"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "chrono",
+ "encoding_rs",
+ "waraq-codepage",
+]
+
+[[package]]
+name = "waraq-nightly"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "uds_windows",
+ "winsafe",
+]
+
+[[package]]
+name = "waraq-pages"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "egui",
+ "kurbo 0.13.1",
+ "serde",
+ "serde_json",
+ "waraq-behavior",
+ "waraq-keymap",
+ "waraq-text",
+ "waraq-theme",
+ "waraq-ui",
+]
+
+[[package]]
+name = "waraq-pathops"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "kurbo 0.13.1",
+ "linesweeper",
+ "thiserror 2.0.21",
+ "waraq-geom",
+]
+
+[[package]]
+name = "waraq-pbr"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "thiserror 2.0.21",
+ "waraq-texture",
+]
+
+[[package]]
+name = "waraq-pdf"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "hayro-interpret",
+ "hayro-syntax",
+ "krilla",
+ "serde",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "waraq-platform"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "async-channel",
+ "async-io",
+ "async-process",
+ "futures-lite",
+ "js-sys",
+ "log",
+ "notify",
+ "objc2-app-kit 0.3.2",
+ "objc2-core-foundation",
+ "objc2-core-graphics",
+ "rfd",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "waraq-appkit",
+ "waraq-atomic",
+ "waraq-docpath",
+ "waraq-host",
+ "waraq-i18n",
+ "waraq-theme",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "web-time",
+ "windows",
+ "x11rb",
+ "xcap",
+ "zbus",
+]
+
+[[package]]
+name = "waraq-plotter"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "kurbo 0.13.1",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "waraq-print"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "egui",
+ "js-sys",
+ "log",
+ "miniz_oxide 0.9.1",
+ "roxmltree 0.21.2",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "waraq-behavior",
+ "waraq-host",
+ "waraq-theme",
+ "waraq-ui",
+ "waraq-winprint-gdi",
+ "wasm-bindgen",
+ "web-sys",
+ "winprint",
+ "winsafe",
+]
+
+[[package]]
+name = "waraq-proof"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "log",
+ "miniz_oxide 0.9.1",
+ "toml",
+ "unicode-normalization",
+]
+
+[[package]]
+name = "waraq-ps"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "flate2",
+ "kurbo 0.13.1",
+ "miniz_oxide 0.8.9",
+ "pdf-writer",
+ "skrifa 0.47.0",
+ "waraq-eps",
+ "weezl 0.1.12",
+]
+
+[[package]]
+name = "waraq-psd"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "encoding_rs",
+ "flate2",
+ "rayon",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "waraq-pwaraq-format"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "flate2",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "waraq-quit"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "dispatch2",
+ "egui",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "waraq-raster3d"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "rayon",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "waraq-review"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "base64 0.23.1",
+ "egui",
+ "image",
+ "kurbo 0.13.1",
+ "serde",
+ "waraq-behavior",
+ "waraq-host",
+ "waraq-i18n",
+ "waraq-keymap",
+ "waraq-pages",
+ "waraq-theme",
+ "waraq-ui",
+]
+
+[[package]]
+name = "waraq-settings"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "dirs",
+ "log",
+ "serde",
+ "serde_json",
+ "toml",
+ "toml_edit",
+ "waraq-atomic",
+ "waraq-host",
+ "web-sys",
+ "web-time",
+]
+
+[[package]]
+name = "waraq-stream-codecs"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "fax",
+ "hayro-ccitt",
+ "hayro-jbig2",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "waraq-svg"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "data-url",
+ "flate2",
+ "gif",
+ "image-webp",
+ "kurbo 0.13.1",
+ "quick-xml 0.41.0",
+ "resvg 0.48.1",
+ "roxmltree 0.21.2",
+ "thiserror 2.0.21",
+ "usvg 0.48.1",
+ "waraq-geom",
+ "waraq-image-codecs",
+ "waraq-pathops",
+ "waraq-xml",
+]
+
+[[package]]
+name = "waraq-table"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "egui",
+ "waraq-behavior",
+ "waraq-keymap",
+ "waraq-theme",
+ "waraq-ui",
+]
+
+[[package]]
+name = "waraq-text"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "egui",
+ "hypher",
+ "miniz_oxide 0.8.9",
+ "regex",
+ "regex-syntax",
+ "serde",
+ "serde_json",
+ "unicode-bidi",
+ "unicode-bidi-mirroring",
+ "unicode-general-category",
+ "unicode-linebreak",
+ "unicode-segmentation",
+ "waraq-behavior",
+ "waraq-font-manager",
+ "waraq-host",
+ "waraq-keymap",
+ "waraq-theme",
+ "waraq-ui",
+]
+
+[[package]]
+name = "waraq-texture"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "waraq-theme"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "bitflags 2.13.2",
+ "ecolor",
+ "log",
+ "serde",
+ "serde_json",
+ "smallvec",
+ "waraq-tracked",
+ "waraq-ui-macros",
+]
+
+[[package]]
+name = "waraq-theme-editor"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "egui",
+ "waraq-behavior",
+ "waraq-theme",
+ "waraq-ui",
+]
+
+[[package]]
+name = "waraq-theme-store"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "dirs",
+ "egui",
+ "serde",
+ "serde_json",
+ "waraq-atomic",
+ "waraq-behavior",
+ "waraq-theme",
+ "waraq-ui",
+]
+
+[[package]]
+name = "waraq-tiff"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "serde",
+ "thiserror 2.0.21",
+ "tiff",
+]
+
+[[package]]
+name = "waraq-time"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "serde",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "waraq-timeline"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "egui",
+ "serde",
+ "waraq-behavior",
+ "waraq-keymap",
+ "waraq-theme",
+ "waraq-time",
+ "waraq-ui",
+ "web-time",
+]
+
+[[package]]
+name = "waraq-tracked"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+
+[[package]]
+name = "waraq-ui"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "waraq-cloud-ui",
+ "waraq-ui-canvas",
+ "waraq-ui-contract",
+ "waraq-ui-panels",
+ "waraq-ui-patterns",
+ "waraq-ui-shell",
+ "waraq-ui-widgets",
+]
+
+[[package]]
+name = "waraq-ui-canvas"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "egui",
+ "serde",
+ "serde_json",
+ "waraq-behavior",
+ "waraq-font-catalog",
+ "waraq-i18n",
+ "waraq-keymap",
+ "waraq-theme",
+ "waraq-ui-macros",
+ "waraq-ui-panels",
+]
+
+[[package]]
+name = "waraq-ui-contract"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "accesskit",
+ "egui",
+ "epaint_default_fonts",
+ "flate2",
+ "inventory",
+ "log",
+ "scoped-tls",
+ "serde",
+ "serde_json",
+ "siphasher",
+ "skrifa 0.44.0",
+ "smallvec",
+ "toml",
+ "typeid",
+ "waraq-behavior",
+ "waraq-codepage",
+ "waraq-font-catalog",
+ "waraq-fonts-build",
+ "waraq-host",
+ "waraq-i18n",
+ "waraq-keymap",
+ "waraq-platform",
+ "waraq-quit",
+ "waraq-settings",
+ "waraq-svg",
+ "waraq-theme",
+ "waraq-tracked",
+ "waraq-ui-macros",
+ "waraq-window",
+ "wasm-bindgen-futures",
+ "web-time",
+]
+
+[[package]]
+name = "waraq-ui-macros"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "proc-macro-crate",
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
+name = "waraq-ui-panels"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "egui",
+ "serde",
+ "serde_json",
+ "waraq-behavior",
+ "waraq-host",
+ "waraq-i18n",
+ "waraq-keymap",
+ "waraq-quit",
+ "waraq-theme",
+ "waraq-ui-macros",
+ "waraq-ui-widgets",
+]
+
+[[package]]
+name = "waraq-ui-patterns"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "egui",
+ "serde",
+ "serde_json",
+ "toml",
+ "toml_edit",
+ "waraq-behavior",
+ "waraq-host",
+ "waraq-i18n",
+ "waraq-keymap",
+ "waraq-pdf",
+ "waraq-theme",
+ "waraq-ui-macros",
+ "waraq-ui-panels",
+ "zeroize",
+]
+
+[[package]]
+name = "waraq-ui-shell"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "eframe",
+ "egui",
+ "raw-window-handle",
+ "serde",
+ "waraq-behavior",
+ "waraq-host",
+ "waraq-i18n",
+ "waraq-platform",
+ "waraq-svg",
+ "waraq-theme",
+ "waraq-ui-macros",
+ "waraq-ui-panels",
+ "waraq-window",
+ "web-time",
+ "winit",
+]
+
+[[package]]
+name = "waraq-ui-widgets"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "egui",
+ "log",
+ "serde",
+ "smallvec",
+ "unicode-segmentation",
+ "waraq-behavior",
+ "waraq-host",
+ "waraq-i18n",
+ "waraq-keymap",
+ "waraq-svg",
+ "waraq-theme",
+ "waraq-ui-contract",
+ "waraq-ui-macros",
+]
+
+[[package]]
+name = "waraq-update"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "base64 0.22.1",
+ "chrono",
+ "dunce",
+ "ed25519-dalek",
+ "egui",
+ "flate2",
+ "image",
+ "log",
+ "plist",
+ "rustix 1.1.6",
+ "semver",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tar",
+ "tempfile",
+ "toml",
+ "ureq",
+ "verifysign",
+ "waraq-host",
+ "waraq-theme",
+ "waraq-ui",
+ "winreg",
+ "winsafe",
+ "zip",
+]
+
+[[package]]
+name = "waraq-vectorwaraq-format"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "flate2",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "waraq-wayland"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "raw-window-handle",
+ "rustix 1.1.6",
+ "wayland-backend",
+ "wayland-client",
+ "wayland-protocols",
+]
+
+[[package]]
+name = "waraq-web-api"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "js-sys",
+ "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+]
+
+[[package]]
+name = "waraq-win32"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "windows-sys 0.61.2",
+ "winsafe",
+]
+
+[[package]]
+name = "waraq-window"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "egui",
+ "muda",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
+ "raw-window-handle",
+ "serde",
+ "serde_json",
+ "waraq-appkit",
+ "waraq-atomic",
+ "waraq-behavior",
+ "waraq-host",
+ "waraq-settings",
+ "waraq-win32",
+ "wayland-client",
+ "winsafe",
+ "x11rb",
+]
+
+[[package]]
+name = "waraq-winprint-gdi"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "waraq-xml"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.1-vectorwaraq#dc79136ac8e6319b06367d4e26c93961b54fa37f"
+dependencies = [
+ "quick-xml 0.41.0",
+ "serde",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -9946,11 +9946,11 @@ checksum = "9440ea3e5aeabb0ac63af70daf835274065238cdd0cec83418f417eae38bacee"
 
 [[package]]
 name = "xtask"
-version = "0.25.3"
+version = "0.25.4"
 dependencies = [
- "waraq-fonts-build",
  "serde_json",
  "tempfile",
+ "waraq-fonts-build",
 ]
 
 [[package]]

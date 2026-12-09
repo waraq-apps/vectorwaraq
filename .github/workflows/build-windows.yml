@@ -75,7 +75,7 @@ jobs:
           WARAQ_FONTS_DIR: ${{ github.workspace }}/waraq-fonts
           WARAQ_FONTS_REQUIRED: "1"
           WARAQ_RENDER_DIR: ${{ runner.temp }}/renders
-        run: cargo nextest run --no-fail-fast ${{ matrix.packages }}
+        run: cargo nextest run --locked --no-fail-fast ${{ matrix.packages }}
       - name: Render the exported SVG in a browser
         if: ${{ !cancelled() && matrix.leg == 'ui' }}
         run: |
@@ -140,13 +140,8 @@ jobs:
           $cargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { "$env:USERPROFILE\.cargo" }
           $env:CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS = "-C target-feature=+crt-static --remap-path-prefix=$cargoHome=deps --remap-path-prefix=$env:GITHUB_WORKSPACE=src"
           $env:VECTORWARAQ_BUILD_DATE = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd')
-          cargo build --release -p vectorwaraq -p vectorwaraq-cli --target x86_64-pc-windows-msvc
+          cargo build --release --locked -p vectorwaraq -p vectorwaraq-cli --target x86_64-pc-windows-msvc
           if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
-      - uses: actions/upload-artifact@v4
-        with:
-          name: cargo-lock
-          path: Cargo.lock
-          retention-days: 1
       - name: Package portable zip
         id: pack
         shell: pwsh

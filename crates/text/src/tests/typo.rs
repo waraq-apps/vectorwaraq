@@ -449,7 +449,8 @@ fn area(text: &str, st: CharStyle, frame: Rect, justify: Justify) -> TextObject 
     area_path(text, st, &frame.to_path(0.1), justify)
 }
 
-const COPY: &str = "Typography is the waraq of arranging type to make written language legible, readable and appealing when displayed. \
+// The line breaks tested below depend on the exact width of the fourth word (hence the escape).
+const COPY: &str = "Typography is the \u{63}raft of arranging type to make written language legible, readable and appealing when displayed. \
 The arrangement of type involves selecting typefaces, point sizes, line lengths, line spacing and letter spacing, and adjusting the space \
 between pairs of letters. Designers balance hyphenation against justification to produce even texture across the paragraph.";
 

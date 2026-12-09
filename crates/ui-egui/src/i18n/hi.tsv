@@ -1722,7 +1722,7 @@ arrowhead	Feather	पंख
 	Difference	डिफ़रेंस
 	Differences from [Default]:	[Default] से अंतर:
 	Differences from {preset}:	{preset} से अंतर:
-	Differences from VectorWaraq Default:	वेक्टर क्रेफ्ट डिफ़ॉल्ट से मतभेद:
+	Differences from VectorWaraq Default:	VectorWaraq डिफ़ॉल्ट से मतभेद:
 	Diffuse	डिफ़्यूज़
 	Diffuse Glow	डिफ़्यूज़ ग्लो
 	Diffuse Glow…	डिफ़्यूज़ ग्लो…
@@ -1958,7 +1958,7 @@ arrowhead	Feather	पंख
 	Dynamic Symbol	डायनामिक सिंबल
 	e.g. 1-3, 5	उदाहरण के लिए 1-3, 5
 	Each Design Represents:	प्रत्येक डिजाइन का प्रतिनिधित्व करता है:
-	Each entry of the file is matched to a VectorWaraq tool, command or panel. Check the matches and answer what is left.	फ़ाइल का प्रत्येक प्रविष्टि एक वेक्टर क्रेफ्ट टूल, कमांड या पैनल से मेल खाती है। मैचों की जाँच करें और जवाब दें कि क्या छोड़ दिया गया है।
+	Each entry of the file is matched to a VectorWaraq tool, command or panel. Check the matches and answer what is left.	फ़ाइल का प्रत्येक प्रविष्टि एक VectorWaraq टूल, कमांड या पैनल से मेल खाती है। मैचों की जाँच करें और जवाब दें कि क्या छोड़ दिया गया है।
 	Each page prints as one image, at the document's raster effects resolution.	हर पेज डॉक्यूमेंट के रास्टर इफ़ेक्ट्स रिज़ॉल्यूशन पर एक इमेज के रूप में प्रिंट होता है।
 	Each run may take up to {minutes} minutes and do {times} times the work other plug-ins may. It runs in the background, and you can cancel it.	हर रन में {minutes} मिनट तक लग सकते हैं और अन्य प्लग-इन से {times} गुना काम हो सकता है। यह बैकग्राउंड में चलता है और आप इसे रद्द कर सकते हैं।
 	Earth Tones	पृथ्वी टोन
@@ -2866,7 +2866,7 @@ arrowhead	Feather	पंख
 	In Tangent Handles	टैंगेंट हैंडल में
 	In the File	फ़ाइल में
 	In the selected objects	सिलेक्टेड ऑब्जेक्ट्स में
-	In VectorWaraq	वेक्टर क्रेफ्ट में
+	In VectorWaraq	VectorWaraq में
 	In:	इनपुट:
 	Inches	इंच
 	Include Action Steps	एक्शन चरण शामिल करें
@@ -5731,7 +5731,7 @@ arrowhead	Feather	पंख
 	Star Tool	स्टार टूल
 	Start arrowhead	आरंभिक तीरहेड
 	Start at:	शुरू करें:
-	Start from VectorWaraq Defaults	वेक्टर क्रेफ्ट डिफ़ॉल्ट से शुरू
+	Start from VectorWaraq Defaults	VectorWaraq डिफ़ॉल्ट से शुरू
 	Start Global Edit	ग्लोबल एडिट
 	Start Length	प्रारंभ लंबाई
 	Start Percent	शुरू करें प्रतिशत
@@ -6397,14 +6397,14 @@ arrowhead	Feather	पंख
 	VectorWaraq Defaults	VectorWaraq डिफ़ॉल्ट
 	VectorWaraq didn't quit normally last time. These documents had unsaved changes:	पिछली बार VectorWaraq सामान्य तरीके से बंद नहीं हुआ था। इन डॉक्यूमेंट्स में बिना सेव किए बदलाव थे:
 	VectorWaraq documents: one locked object, updated when the file changes.	VectorWaraq डॉक्यूमेंट्स: एक लॉक्ड ऑब्जेक्ट, जो फ़ाइल बदलने पर अपडेट होता है।
-	VectorWaraq Generic CMYK (SWOP-like)	वेक्टर क्रेफ्ट जेनेरिक CMYK (SWOP-like)
-	VectorWaraq Coated CMYK (FOGRA51)	वेक्टर क्रेफ्ट कोटेड CMYK (FOGRA51)
-	VectorWaraq Uncoated CMYK (FOGRA52)	वेक्टर क्रेफ्ट अनकोटेड CMYK (FOGRA52)
+	VectorWaraq Generic CMYK (SWOP-like)	VectorWaraq जेनेरिक CMYK (SWOP-like)
+	VectorWaraq Coated CMYK (FOGRA51)	VectorWaraq कोटेड CMYK (FOGRA51)
+	VectorWaraq Uncoated CMYK (FOGRA52)	VectorWaraq अनकोटेड CMYK (FOGRA52)
 	VectorWaraq Help…	VectorWaraq मदद…
 	VectorWaraq on GitHub	GitHub पर VectorWaraq
 	VectorWaraq read this script without running it.	VectorWaraq ने इस स्क्रिप्ट को रन किए बिना पढ़ा।
 	VectorWaraq Swatches (.vcswatches)	VectorWaraq स्वॉचेस (.vcswatches)
-	VectorWaraq Updates	वेक्टर क्रेफ्ट अपडेट
+	VectorWaraq Updates	VectorWaraq अपडेट
 	Vectors	वेक्टर
 	Version	संस्करण
 	Version {version} — open-source vector illustration in pure Rust.	संस्करण {version} — पूरी तरह Rust में बना ओपन-सोर्स वेक्टर इलस्ट्रेशन ऐप।
@@ -8017,7 +8017,7 @@ liquify-list-end	{0}, {1}	{0} और {1}
 @msg	features lists at most {max} tags	अधिकांश {max} टैग पर सूची
 @msg	features must be a list of tags	features टैग की एक सूची होनी चाहिए
 @msg	fidelity must be 0..100	fidelity 0..100 होना चाहिए
-@msg	file version {0} is newer than this VectorWaraq supports ({VERSION})	फ़ाइल संस्करण {0} इस वेक्टर क्रेफ्ट समर्थन ({VERSION}) की तुलना में नया है।
+@msg	file version {0} is newer than this VectorWaraq supports ({VERSION})	फ़ाइल संस्करण {0} इस VectorWaraq समर्थन ({VERSION}) की तुलना में नया है।
 @msg	files must be {{name, dataBase64}}	files {{name, dataBase64}} होना चाहिए
 @msg	finish editing the pattern first	पहले पैटर्न को संपादित करना
 @msg	First measured segment no longer exists	पहले मापा खंड अब मौजूद नहीं है
@@ -8297,7 +8297,7 @@ liquify-list-end	{0}, {1}	{0} और {1}
 @msg	Live Paint: select paths or compound paths	लाइव पेंट: पाथ या यौगिक पाथ सिलेक्ट करें
 @msg	Live Paint: these paths are too degenerate to paint	लाइव पेंट: इन पाथ को पेंट करने के लिए बहुत अलग किया जाता है
 @msg	loading profiles from disk isn't available in the browser	डिस्क से लोडिंग प्रोफ़ाइल ब्राउज़र में उपलब्ध नहीं है
-@msg	Loading VectorWaraq…	वेक्टर क्रेफ्ट लोड हो रहा है …
+@msg	Loading VectorWaraq…	VectorWaraq लोड हो रहा है …
 @msg	Lock Workspace is not available in VectorWaraq	लॉक वर्कस्पेस VectorWaraq में उपलब्ध नहीं है
 @msg	Make Guides: select paths	गाइड बनाना: पाथ सिलेक्ट करें
 @msg	manifest is {_1} bytes (limit {MAX_MANIFEST_BYTES})	मैनिफ़ेस्ट {_1} बाइट्स का है (सीमा {MAX_MANIFEST_BYTES})
@@ -8723,7 +8723,7 @@ liquify-list-end	{0}, {1}	{0} और {1}
 @msg	not a stored or deflated central record	नहीं एक संग्रहित या deflated केंद्रीय रिकॉर्ड
 @msg	not a valid plug-in module: {0}	एक वैध प्लग-इन मॉड्यूल नहीं: {0}
 @msg	not a valid SVGZ file: {e}	एक मान्य SVGZ फ़ाइल नहीं: {e}
-@msg	not a VectorWaraq file: {0}	एक वेक्टर क्रेफ्ट फ़ाइल नहीं: {0}
+@msg	not a VectorWaraq file: {0}	एक VectorWaraq फ़ाइल नहीं: {0}
 @msg	not a VectorWaraq shortcut set (missing `overrides`)	एक VectorWaraq शॉर्टकट सेट नहीं है ( `overrides`)
 @msg	not a WebAssembly binary (missing \\0asm header)	WebAssembly बाइनरी नहीं है (\\0asm हेडर नहीं है)
 @msg	a function type exceeds the limit of {MAX_FUNC_TYPE_VALUES} parameters	एक फ़ंक्शन टाइप में {MAX_FUNC_TYPE_VALUES} पैरामीटर की सीमा से अधिक पैरामीटर हैं
@@ -9372,7 +9372,7 @@ liquify-list-end	{0}, {1}	{0} और {1}
 @msg	the action set file holds more than 1,000 actions	एक्शन सेट फ़ाइल 1,000 से अधिक कार्यों को रखती है
 @msg	the action set file is larger than 8 MiB	एक्शन सेट फ़ाइल 8 MiB से बड़ा है
 @msg	`{ID}`: the reference would be larger than {MAX_BYTES} bytes	`{ID}`: संदर्भ {MAX_BYTES} बाइट से बड़ा होगा
-@msg	the action set file needs a later version of VectorWaraq	एक्शन सेट फ़ाइल को वेक्टर क्रेफ्ट के बाद के संस्करण की आवश्यकता होती है
+@msg	the action set file needs a later version of VectorWaraq	एक्शन सेट फ़ाइल को VectorWaraq के बाद के संस्करण की आवश्यकता होती है
 @msg	the action set ids are not a list	कार्रवाई सेट ids एक सूची नहीं हैं
 @msg	the action sets changed; nothing was deleted	कार्रवाई सेट बदल गया; कुछ भी नहीं हटा दिया गया था
 @msg	the action stopped playing: its document is no longer active	कार्रवाई बंद खेल: इसका डॉक्यूमेंट अब सक्रिय नहीं है
@@ -9506,7 +9506,7 @@ liquify-list-end	{0}, {1}	{0} और {1}
 @msg	CMX lenses were not applied	CMX लेंस लागू नहीं किए गए
 @msg	CMX pages longer than 163,830 pt were opened at that length, and art near their edges lies outside the artboard	163,830 pt से लंबे CMX पेज उसी लंबाई पर खोले गए, और उनके किनारों के पास का आर्ट आर्टबोर्ड के बाहर है
 @msg	the JPEG 2000 file has an unsupported color space or JPX content	JPEG 2000 फ़ाइल में असमर्थित कलर स्पेस या JPX सामग्री है
-@msg	The last start of VectorWaraq ended on {name} before its window appeared, so it started on {summary}. To try that graphics processor again, change Preferences › Performance › Graphics Processor or start with WGPU_BACKEND set	वेक्टर क्रेफ्ट की अंतिम शुरुआत अपनी विंडो दिखाई देने से पहले {name} पर समाप्त हुई, इसलिए यह {summary} पर शुरू हुआ। उस ग्राफिक्स प्रोसेसर को फिर से आज़माने के लिए, वरीयताओं को बदलें › प्रदर्शन › ग्राफिक्स प्रोसेसर या WGPU_BACKEND सेट के साथ शुरू होता है।
+@msg	The last start of VectorWaraq ended on {name} before its window appeared, so it started on {summary}. To try that graphics processor again, change Preferences › Performance › Graphics Processor or start with WGPU_BACKEND set	VectorWaraq की अंतिम शुरुआत अपनी विंडो दिखाई देने से पहले {name} पर समाप्त हुई, इसलिए यह {summary} पर शुरू हुआ। उस ग्राफिक्स प्रोसेसर को फिर से आज़माने के लिए, वरीयताओं को बदलें › प्रदर्शन › ग्राफिक्स प्रोसेसर या WGPU_BACKEND सेट के साथ शुरू होता है।
 @msg	The last start of VectorWaraq ended while it listed the graphics processors, so it started on {summary} with OpenGL alone. To try the other graphics backends again, change Preferences › Performance › Graphics Processor or start with WGPU_BACKEND set	जब यह ग्राफिक्स प्रोसेसर को सूचीबद्ध करता है, तो यह केवल ओपनजीएल के साथ {summary} पर शुरू हुआ। फिर से अन्य ग्राफिक्स बैकेंड की कोशिश करने के लिए, वरीयताओं को बदलें › प्रदर्शन › ग्राफिक्स प्रोसेसर या WGPU_BACKEND सेट के साथ शुरू होता है।
 @msg	the layer has no objects to clip by	लेयर में क्लिप करने के लिए कोई ऑब्जेक्ट नहीं है
 @msg	the layer or group is locked	लेयर या समूह को बंद कर दिया जाता है
@@ -9922,9 +9922,9 @@ variable-list-end	{0}, {1}	{0} और {1}
 @msg	no thread was left to load it	इसे लोड करने के लिए कोई थ्रेड नहीं बचा
 @msg	panicked while loading	लोड होते समय क्रैश हो गया
 @msg	panicked while loading: {what}	लोड होते समय क्रैश हो गया: {what}
-@msg	VectorWaraq doesn't search other apps' or the system's folders: {path}	वेक्टर क्रेफ्ट अन्य एप्लिकेशन या सिस्टम के फ़ोल्डर्स की खोज नहीं करता है: {path}
-@msg	VectorWaraq doesn't search the Shared or Public folder in Users: {path}	वेक्टर क्रेफ्ट उपयोगकर्ताओं में साझा या सार्वजनिक फ़ोल्डर की खोज नहीं करता है: {path}
-@msg	VectorWaraq failed to start: {e}	वेक्टर क्रेफ्ट शुरू करने में विफल रहा: {e}
+@msg	VectorWaraq doesn't search other apps' or the system's folders: {path}	VectorWaraq अन्य एप्लिकेशन या सिस्टम के फ़ोल्डर्स की खोज नहीं करता है: {path}
+@msg	VectorWaraq doesn't search the Shared or Public folder in Users: {path}	VectorWaraq उपयोगकर्ताओं में साझा या सार्वजनिक फ़ोल्डर की खोज नहीं करता है: {path}
+@msg	VectorWaraq failed to start: {e}	VectorWaraq शुरू करने में विफल रहा: {e}
 @msg	VectorWaraq's Fonts folder isn't set here: the desktop app and vectorwaraq-cli set it	VectorWaraq के फ़ॉन्ट फ़ोल्डर यहां सेट नहीं है: डेस्कटॉप ऐप और VectorWaraq-क्लाई ने इसे सेट किया
 @msg	version {0} files can't be compressed: only version {COMPRESSED_SINCE} and later open compressed files	संस्करण {0} की फ़ाइलें संपीड़ित नहीं हो सकतीं: केवल संस्करण {COMPRESSED_SINCE} और बाद के संस्करण संपीड़ित फ़ाइलें खोलते हैं
 @msg	videoRulerPixelAspectRatio must be a number from 0.1 to 10	videoRulerPixelAspectRatio को 0.1 से 10 के बीच संख्या होना चाहिए
@@ -10135,7 +10135,7 @@ file-filter	SVG Compressed	SVG संपीड़ित
 file-filter	Swatch libraries	स्वॉच लाइब्रेरीज़
 file-filter	Templates	टेम्पलेट्स
 file-filter	Tracing presets	ट्रेसिंग प्रीसेट्स
-file-filter	VectorWaraq Template	वेक्टर क्राफ्ट टेम्पलेट
+file-filter	VectorWaraq Template	VectorWaraq टेम्पलेट
 font-script	Japanese	जापानी
 font-technology	Variable	वेरिएबल
 gradient-kind	Radial	रेडियल

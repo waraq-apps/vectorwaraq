@@ -47,7 +47,7 @@ case "$ARCH" in
   aarch64 | arm64) ARCH=aarch64; DEB_ARCH=arm64 ;;
   *) echo "unsupported architecture $ARCH" >&2; exit 2 ;;
 esac
-export VECTORWARAQ_MAINTAINER="${VECTORWARAQ_MAINTAINER:-VectorWaraq maintainers <vectorwaraq@storyteller.ai>}"
+export VECTORWARAQ_MAINTAINER="${VECTORWARAQ_MAINTAINER:-VectorWaraq maintainers <vectorwaraq@waraqapps.com>}"
 IS_NIGHTLY=0
 if [[ "${VECTORWARAQ_BUILD_CHANNEL:-}" == nightly-v1 || "$VERSION" == *-nightly* ]]; then
   IS_NIGHTLY=1
