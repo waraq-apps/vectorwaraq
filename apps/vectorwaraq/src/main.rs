@@ -41,6 +41,7 @@ mod display_profile;
 mod gpu;
 mod hang_watch;
 mod launch_profile;
+mod licence;
 #[cfg(target_os = "linux")]
 mod linux_stylus;
 mod logging;
@@ -1177,6 +1178,7 @@ fn main() -> std::process::ExitCode {
                 created.ready();
                 // The content and the pointer stay aligned on Windows (#1758).
                 let window_frame = window_frame::service(cc, custom_titlebar);
+                licence::start();
                 Ok(Box::new(App {
                     app,
                     settings,

@@ -4,7 +4,7 @@ use super::nightly_session;
 use super::prefs::{flush, save_tick};
 #[cfg(not(target_os = "macos"))]
 use super::single_instance;
-use super::{App, VectorwaraqApp, file_access};
+use super::{App, VectorwaraqApp, file_access, licence};
 #[cfg(target_os = "macos")]
 use super::{mac_window, open_documents};
 use waraq::ui::runtime::env::WindowKey;
@@ -69,6 +69,14 @@ impl eframe::App for App {
         #[cfg(all(target_os = "macos", feature = "wgpu"))]
         if self.metal_layers {
             super::mac_color_space::tag(ui);
+        }
+        // The licence lock: its own screen (sign in, code, expired) replaces the app until the licence
+        // is valid. Help > Licence opens the account window.
+        if licence::blocked(ui) {
+            return;
+        }
+        if vectorwaraq_ui_egui::LICENCE_REQUESTED.swap(false, std::sync::atomic::Ordering::Relaxed) {
+            licence::open_account();
         }
         file_access::unconfined(|| self.app.ui(ui));
         // Preferences are written when confirmed, not only at exit: a session ended any other way

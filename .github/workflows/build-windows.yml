@@ -17,6 +17,8 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: "0"
+  # cargo fetches git dependencies with git, which uses the deploy key for the private licence library
+  CARGO_NET_GIT_FETCH_WITH_CLI: "true"
   WARAQ_FONTS_REF: 16bbfc3d451fad51971ca3f2a28c1e69e279b67c
 
 jobs:
@@ -67,6 +69,15 @@ jobs:
           shared-key: vectorwaraq
           key: ${{ matrix.leg }}
           cache-on-failure: true
+      - uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.WARAQ_LICENCE_KEY }}
+      - name: Fetch the private licence library over SSH
+        shell: bash
+        run: git config --global url."ssh://git@github.com/waraq-apps/waraq-licence".insteadOf "https://github.com/waraq-apps/waraq-licence"
+      - name: Settle Cargo.lock (adds the licence library once)
+        shell: bash
+        run: cargo fetch
       - uses: taiki-e/install-action@v2
         with:
           tool: nextest@0.9.150
@@ -127,6 +138,20 @@ jobs:
         with:
           shared-key: vectorwaraq
           cache-on-failure: true
+      - uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.WARAQ_LICENCE_KEY }}
+      - name: Fetch the private licence library over SSH
+        shell: bash
+        run: git config --global url."ssh://git@github.com/waraq-apps/waraq-licence".insteadOf "https://github.com/waraq-apps/waraq-licence"
+      - name: Settle Cargo.lock (adds the licence library once)
+        shell: bash
+        run: cargo fetch
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cargo-lock
+          path: Cargo.lock
+          retention-days: 1
       - name: Build (release, static CRT)
         shell: pwsh
         env:

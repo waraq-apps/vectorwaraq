@@ -140,6 +140,9 @@ pub(crate) use services::browsable_url;
 pub use services::{DownloadFn, ExistsFn, Inbox, ReadFn, SaveStreamFn, SaveWriteFn, ScreenDensity, ScreenPpi, Services, WriteFn};
 pub use ui_fonts::{configure_ui_fonts, ui_fonts};
 
+/// Help > Licence was chosen: the desktop host opens its licence account window and clears this.
+pub static LICENCE_REQUESTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 pub struct VectorwaraqApp {
     pub session: Session,
     pub ui: UiState,

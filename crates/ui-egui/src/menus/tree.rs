@@ -846,6 +846,7 @@ fn built_in_tree(english_names: bool, listed: &Listed) -> Vec<(&'static str, Vec
                 c("Safe Mode…", "help.safeMode"),
                 c("Copy Troubleshooting Info", "help.copyTroubleshootingInfo"),
                 Sep,
+                c("Licence", "help.licence"),
                 c("Check for Updates…", "help.checkForUpdates"),
                 c("About VectorWaraq", "help.about").role(ItemRole::About).platforms(not_mac()),
             ],

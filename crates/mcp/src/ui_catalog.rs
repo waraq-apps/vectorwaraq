@@ -1089,6 +1089,7 @@ pub const UI_COMMANDS: &[(&str, &str, &str, &str)] = &[
     ),
     ("help.about", "About VectorWaraq", "", "{}"),
     ("help.checkForUpdates", "Check for Updates…", "", "{}"),
+    ("help.licence", "Licence", "", "{}"),
     ("help.commandPalette", "Search Commands…", "Cmd+Shift+/", "{}"),
     (
         "help.clearRecentCommands",
