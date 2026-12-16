@@ -72,6 +72,7 @@ impl eframe::App for App {
         }
         // The licence lock: its own screen (sign in, code, expired) replaces the app until the licence
         // is valid. Help > Licence opens the account window.
+        licence::sync_title(ui.ctx());
         if licence::blocked(ui) {
             return;
         }

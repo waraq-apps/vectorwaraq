@@ -6,6 +6,8 @@ use std::cell::RefCell;
 
 /// The product id this program is sold under on waraqapps.com.
 const PRODUCT: &str = "vector";
+/// The approved Arabic name of the program (Aaref, 16 Dec 2026).
+pub const ARABIC_NAME: &str = "متجهات ورق";
 
 use vectorwaraq_ui_egui::i18n::{LangExt, current};
 use waraq_licence::ui::{Access, AppName, Gate};
@@ -19,8 +21,23 @@ thread_local! {
 /// Start the gate and its background check. Called once, from the window thread.
 pub fn start() {
     let config = Config::new(PRODUCT, env!("CARGO_PKG_VERSION")).policy(LockPolicy::Refuse);
-    let gate = Gate::start(config, AppName::new("VectorWaraq", "VectorWaraq"));
+    let gate = Gate::start(config, AppName::new("VectorWaraq", ARABIC_NAME));
     GATE.with(|g| *g.borrow_mut() = Some(gate));
+}
+
+/// Put the Arabic name in the OS window title (taskbar, Alt-Tab) while the interface is Arabic; the title
+/// is sent once per change.
+pub fn sync_title(ctx: &egui::Context) {
+    thread_local! { static LAST: RefCell<Option<bool>> = const { RefCell::new(None) }; }
+    let arabic = current().code() == "ar";
+    LAST.with(|l| {
+        if *l.borrow() != Some(arabic) {
+            let name = vectorwaraq_ui_egui::os_window::name();
+            let title = if arabic { name.replace("VectorWaraq", ARABIC_NAME) } else { name.to_string() };
+            ctx.send_viewport_cmd(egui::ViewportCommand::Title(title));
+            *l.borrow_mut() = Some(arabic);
+        }
+    });
 }
 
 /// Draw the gate's screen when the licence does not allow the program; true when it did.
