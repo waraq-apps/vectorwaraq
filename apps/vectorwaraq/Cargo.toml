@@ -30,7 +30,7 @@ serde_json = { workspace = true }
 log = { workspace = true }
 chrono = { workspace = true }
 # The licence lock (private repository: CI fetches it over SSH with a read-only deploy key)
-waraq-licence = { git = "https://github.com/waraq-apps/waraq-licence", tag = "v1.0.0" }
+waraq-licence = { git = "https://github.com/waraq-apps/waraq-licence", tag = "v1.0.0", features = ["ui"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 # wayland-data-control: native Wayland clipboard (Linux; X11 through XWayland only sees what X11 apps copied).
@@ -141,6 +141,9 @@ winresource = "0.1"
 
 [dev-dependencies]
 tempfile = "3"
+# The licence test signs its own tokens with a throw-away key.
+p256 = { version = "0.13", default-features = false, features = ["ecdsa", "std"] }
+base64 = "0.22"
 # The framework's test frames (`waraq::ui::testing`), for the Alt-code hook's tests.
 waraq = { workspace = true, features = ["ui-testing"] }
 # wgpu's noop backend, for the device-lost test without graphics hardware (src/app.rs). MIT OR

@@ -10,62 +10,62 @@ license = "MIT OR Apache-2.0"
 rust-version = "1.95"
 
 [workspace.dependencies]
-waraq-cms = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
-waraq-pdf = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq", default-features = false, features = ["interpret", "write"] }
-waraq-docpath = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
-waraq-proof = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+waraq-cms = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-vectorwaraq" }
+waraq-pdf = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-vectorwaraq", default-features = false, features = ["interpret", "write"] }
+waraq-docpath = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-vectorwaraq" }
+waraq-proof = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-vectorwaraq" }
 # Language packs: the Waraq apps' shared font store installs them (#4936).
-waraq-font-store = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
-waraq-font-catalog = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+waraq-font-store = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-vectorwaraq" }
+waraq-font-catalog = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-vectorwaraq" }
 # The `.vectorwaraq` envelope: its members, version, embedded images and the data after the JSON.
-waraq-vectorwaraq-format = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
-waraq-gzip = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+waraq-vectorwaraq-format = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-vectorwaraq" }
+waraq-gzip = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-vectorwaraq" }
 # `.pwaraq` documents: their manifest, full-size composite, preview, layer pixels and ICC profile.
-waraq-doc = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq", features = ["pwaraq-pixels"] }
+waraq-doc = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-vectorwaraq", features = ["pwaraq-pixels"] }
 # Native Affinity documents (waraq-libs#914).
-waraq-affinity = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+waraq-affinity = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-vectorwaraq" }
 # Bounded CDR (v1-v27) and CMX (32-bit) reader (waraq-libs#778).
-waraq-cdr = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+waraq-cdr = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-vectorwaraq" }
 # SVG parsing, limits, SVGZ and writer (waraq-libs#778).
-waraq-svg = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq", features = ["tree"] }
-waraq-mime = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+waraq-svg = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-vectorwaraq", features = ["tree"] }
+waraq-mime = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-vectorwaraq" }
 # Digits typed in any script in numeric fields (`vectorwaraq_doc::units`).
-waraq-i18n = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+waraq-i18n = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-vectorwaraq" }
 # EPS container, previews, ASCII85 and DSC comments (waraq-libs#778).
-waraq-eps = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+waraq-eps = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-vectorwaraq" }
 # DXF tags, reader and writer (waraq-libs#778, #926, #927).
-waraq-plotter = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
-waraq-dxf = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+waraq-plotter = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-vectorwaraq" }
+waraq-dxf = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-vectorwaraq" }
 # DWG to DXF bytes, in a child process on desktop builds (acadrust 0.6.6, MPL-2.0, unmodified).
-waraq-dwg = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+waraq-dwg = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-vectorwaraq" }
 # The DWG reader and writer waraq-dwg uses, at the rev waraq-libs pins (its Cargo.toml). Tests only: it writes the
 # R12, R13 and R14 DWG files that waraq-dwg's writer, 2000 and later, does not.
 acadrust = { git = "https://github.com/storytold/acadrust.git", rev = "468b9d8e317755209020d5d3f2f1c8a76210c47f" }
 # WMF, EMF and EMF+ reader (waraq-libs#778).
-waraq-metafile = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
-waraq-xml = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
-waraq-image-codecs = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
-waraq-gif = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
-waraq-tiff = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
-waraq-ps = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq", default-features = false, features = ["read", "write"] }
-waraq-psd = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
-waraq-stream-codecs = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
-waraq-jxl = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
-waraq-codepage = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+waraq-metafile = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-vectorwaraq" }
+waraq-xml = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-vectorwaraq" }
+waraq-image-codecs = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-vectorwaraq" }
+waraq-gif = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-vectorwaraq" }
+waraq-tiff = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-vectorwaraq" }
+waraq-ps = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-vectorwaraq", default-features = false, features = ["read", "write"] }
+waraq-psd = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-vectorwaraq" }
+waraq-stream-codecs = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-vectorwaraq" }
+waraq-jxl = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-vectorwaraq" }
+waraq-codepage = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-vectorwaraq" }
 # The metallic-roughness BRDF and environment light the 3D effects' Roughness and Metallic shade with.
-waraq-pbr = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+waraq-pbr = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-vectorwaraq" }
 # The CPU rasterizer that draws a 3D effect's Render Settings › Rendered image: depth-buffered triangles, shadow maps.
-waraq-raster3d = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+waraq-raster3d = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-vectorwaraq" }
 # The framework facade (`waraq::ui`, `waraq::settings`, `waraq::platform`, ...). No default features: each crate names
 # the members it imports.
-waraq = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+waraq = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-vectorwaraq" }
 # Below the egui layer, so not through the facade: the colour harmony rules and their settings (waraq-color-ui
 # without its `ui` feature), the colour type they work in, and the waraq-fonts tables the text crate's build writes.
-waraq-color-ui = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
-waraq-theme = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
-waraq-fonts-build = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+waraq-color-ui = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-vectorwaraq" }
+waraq-theme = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-vectorwaraq" }
+waraq-fonts-build = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-vectorwaraq" }
 # Nightly profile isolation, launch protocol, and security fence.
-waraq-nightly = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+waraq-nightly = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-vectorwaraq" }
 # internal
 vectorwaraq-geom = { path = "crates/geom" }
 vectorwaraq-color = { path = "crates/color" }
@@ -214,15 +214,15 @@ inherits = "release"
 codegen-units = 16
 
 [patch.crates-io]
-hayro-syntax = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
-hayro-interpret = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
-hayro-jbig2 = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
-hayro-cmap = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
-hayro-postscript = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
-krilla = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
-linesweeper = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+hayro-syntax = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-vectorwaraq" }
+hayro-interpret = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-vectorwaraq" }
+hayro-jbig2 = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-vectorwaraq" }
+hayro-cmap = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-vectorwaraq" }
+hayro-postscript = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-vectorwaraq" }
+krilla = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-vectorwaraq" }
+linesweeper = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-vectorwaraq" }
 # skrifa 0.44 (epaint, glifo, usvg) with the automatic hinter's long blue-zone exit (waraq-libs vendor/skrifa).
-skrifa = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+skrifa = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.3-vectorwaraq" }
 ecolor = { git = "https://github.com/storytold/egui.git", rev = "6efc317490d9aaac118cd7a2bc9471b0a2eca96d" }
 emath = { git = "https://github.com/storytold/egui.git", rev = "6efc317490d9aaac118cd7a2bc9471b0a2eca96d" }
 epaint = { git = "https://github.com/storytold/egui.git", rev = "6efc317490d9aaac118cd7a2bc9471b0a2eca96d" }

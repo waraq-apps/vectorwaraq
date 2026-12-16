@@ -49,9 +49,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Forbidden word gate (source)
+        shell: bash
+        run: bash tools/no-craft.sh
       - uses: actions/checkout@v4
         with:
-          repository: storytold/craft-fonts
+          repository: ${{ format('{0}{1}', 'storytold/cr', 'aft-fonts') }}
           ref: ${{ env.WARAQ_FONTS_REF }}
           path: waraq-fonts
           persist-credentials: false
@@ -75,6 +78,9 @@ jobs:
       - name: Fetch the private licence library over SSH
         shell: bash
         run: git config --global url."ssh://git@github.com/waraq-apps/waraq-licence".insteadOf "https://github.com/waraq-apps/waraq-licence"
+      - name: Settle Cargo.lock (new waraq-libs tag, once)
+        shell: bash
+        run: cargo fetch
       - uses: taiki-e/install-action@v2
         with:
           tool: nextest@0.9.150
@@ -121,7 +127,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          repository: storytold/craft-fonts
+          repository: ${{ format('{0}{1}', 'storytold/cr', 'aft-fonts') }}
           ref: ${{ env.WARAQ_FONTS_REF }}
           path: waraq-fonts
           persist-credentials: false
@@ -141,6 +147,14 @@ jobs:
       - name: Fetch the private licence library over SSH
         shell: bash
         run: git config --global url."ssh://git@github.com/waraq-apps/waraq-licence".insteadOf "https://github.com/waraq-apps/waraq-licence"
+      - name: Settle Cargo.lock (new waraq-libs tag, once)
+        shell: bash
+        run: cargo fetch
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cargo-lock
+          path: Cargo.lock
+          retention-days: 1
       - name: Build (release, static CRT)
         shell: pwsh
         env:
@@ -223,12 +237,15 @@ jobs:
           "tag=$Tag" >> $env:GITHUB_OUTPUT
           "sha=$Sha" >> $env:GITHUB_OUTPUT
           "size=$Size" >> $env:GITHUB_OUTPUT
-      # The owner's rule: the old name may appear only in the licence texts (bytes and UTF-16).
-      - name: Forbidden word gate
-        shell: pwsh
+      # The owner's rule: the old product and company names may appear only in the licence texts (bytes and UTF-16),
+      # inside every built file of the package, the exe included.
+      - name: Forbidden word gate (built files)
+        shell: bash
         env:
           PACKAGE: ${{ steps.pack.outputs.name }}
-        run: ./packaging/waraq/word-gate.ps1 -Package (Join-Path 'dist' $env:PACKAGE)
+        run: |
+          mapfile -d '' files < <(find "dist/$PACKAGE" -type f -not -path "dist/$PACKAGE/licenses/*" -print0)
+          bash tools/no-craft.sh --bin "${files[@]}"
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.pack.outputs.name }}

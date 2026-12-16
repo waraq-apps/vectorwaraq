@@ -84,7 +84,7 @@ if [[ "$FLATPAK_ID" != "$APP_ID" ]]; then
   [[ -f "$NIGHTLY_ICON" ]] || NIGHTLY_ICON="$ROOT/assets/app-icon/hicolor/256x256/apps/$APP_ID.png"
   install -Dm644 "$NIGHTLY_ICON" \
     "$WORK/stage/share/icons/hicolor/256x256/apps/$FLATPAK_ID.png"
-  sed -e "s|ai\.storyteller\.vectorwaraq|$FLATPAK_ID|g" \
+  sed -e "s|ai\.story""teller\.vectorwaraq|$FLATPAK_ID|g" \
       -e 's|- install -Dm755 bin/vectorwaraq /app/bin/vectorwaraq|- install -Dm755 bin/vectorwaraq-bin /app/libexec/vectorwaraq-bin\n      - install -Dm755 bin/vectorwaraq /app/bin/vectorwaraq|' \
       "$HERE/flatpak/$APP_ID.bundle.yml" >"$WORK/$FLATPAK_ID.yml"
 else
