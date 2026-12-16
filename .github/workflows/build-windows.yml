@@ -1,6 +1,6 @@
-# VectorWaraq: the only workflow of this fork. Tests, then the Windows x64 portable zip, kept as a run
-# artifact named after v<version>-waraq.<N> (N = one more than the highest tagged revision of that
-# version). It never creates a GitHub release: publishing happens on the Waraq site, outside this repo.
+# VectorWaraq: the only workflow of this fork. Tests, then the Windows x64 portable zips, kept as run
+# artifacts named after v<version> (plain numbers: the version the site and the Hub compare). It never
+# creates a GitHub release: publishing happens on the Waraq site, outside this repo.
 # No MSI, no code signing.
 name: Build Windows (VectorWaraq)
 
@@ -162,8 +162,6 @@ jobs:
       - name: Package portable zip
         id: pack
         shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
           $inPkg = $false; $Version = $null
@@ -172,13 +170,7 @@ jobs:
             if ($inPkg -and $line -match '^\s*version\s*=\s*"([^"]+)"') { $Version = $Matches[1]; break }
           }
           if (-not $Version) { throw 'no workspace version' }
-          $pattern = "^v$([regex]::Escape($Version))-waraq\.(\d+)$"
-          $tags = @(gh api "repos/$env:GITHUB_REPOSITORY/git/matching-refs/tags/v" --jq '.[].ref | ltrimstr("refs/tags/")')
-          if ($LASTEXITCODE -ne 0) { throw 'could not list the tags' }
-          $last = 0
-          foreach ($t in $tags) { if ($t -match $pattern -and [int]$Matches[1] -gt $last) { $last = [int]$Matches[1] } }
-          $Revision = $last + 1
-          $Tag = "v$Version-waraq.$Revision"
+          $Tag = "v$Version"
           $Bin = "target\x86_64-pc-windows-msvc\release"
           # x64, GUI subsystem for the app, console for the CLI.
           function Get-PeHeader([string] $Path) {
@@ -194,7 +186,7 @@ jobs:
           $info = (Get-Item (Join-Path $Bin 'vectorwaraq.exe')).VersionInfo
           Write-Output "ProductName: $($info.ProductName)  Company: $($info.CompanyName)  Copyright: $($info.LegalCopyright)"
           if ($info.ProductName -ne 'VectorWaraq') { throw "unexpected ProductName $($info.ProductName)" }
-          $Name = "VectorWaraq-$Version-waraq.$Revision-windows-x64-portable"
+          $Name = "VectorWaraq-$Version-windows-x64-portable"
           $Dir = Join-Path 'dist' $Name
           New-Item -ItemType Directory -Force -Path $Dir | Out-Null
           Copy-Item (Join-Path $Bin 'vectorwaraq.exe') (Join-Path $Dir 'VectorWaraq.exe')
@@ -212,16 +204,26 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'third-party notices failed' }
           # portable.txt beside the exe switches on portable mode (its data folder next to it).
           Copy-Item packaging/windows/portable.txt $Dir
+          # What the updater and the Waraq Hub read as the installed version.
+          @{ id = 'vector'; version = $Version; exe = 'VectorWaraq.exe' } | ConvertTo-Json -Compress | Set-Content -Encoding ascii (Join-Path $Dir 'waraq-package.json')
           & (Join-Path $Dir 'vectorwaraq-cli.exe') --version
           if ($LASTEXITCODE -ne 0) { throw 'vectorwaraq-cli --version failed' }
           Remove-Item -Recurse -Force (Join-Path $Dir 'VectorWaraqData') -ErrorAction SilentlyContinue
+          # Deflate at its strongest, which every unzipper reads.
           $Zip = "dist\$Name.zip"
-          Compress-Archive -Path $Dir -DestinationPath $Zip
+          7z a -tzip -mx=9 $Zip ".\$Dir" | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw 'zip failed' }
+          # The same without the command line program, which carries its own copy of the document fonts.
+          $AppZip = "dist\$Name-app-only.zip"
+          7z a -tzip -mx=9 $AppZip ".\$Dir" '-xr!vectorwaraq-cli.exe' | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw 'zip failed' }
+          Write-Output "$Name-app-only.zip  $((Get-Item $AppZip).Length) bytes  sha256 $((Get-FileHash -Algorithm SHA256 $AppZip).Hash.ToLowerInvariant())"
           $Sha = (Get-FileHash -Algorithm SHA256 $Zip).Hash.ToLowerInvariant()
           $Size = (Get-Item $Zip).Length
           Get-ChildItem $Dir | Format-Table Name, Length
           Write-Output "$Name.zip  $Size bytes  sha256 $Sha"
           "zip=$Zip" >> $env:GITHUB_OUTPUT
+          "appzip=$AppZip" >> $env:GITHUB_OUTPUT
           "name=$Name" >> $env:GITHUB_OUTPUT
           "tag=$Tag" >> $env:GITHUB_OUTPUT
           "sha=$Sha" >> $env:GITHUB_OUTPUT
@@ -239,6 +241,12 @@ jobs:
         with:
           name: ${{ steps.pack.outputs.name }}
           path: ${{ steps.pack.outputs.zip }}
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.pack.outputs.name }}-app-only
+          path: ${{ steps.pack.outputs.appzip }}
           if-no-files-found: error
           retention-days: 1
 

@@ -34,7 +34,7 @@ pub(super) fn home(app: &mut VectorwaraqApp, ui: &mut Ui, rect: egui::Rect) {
     let templates: Vec<Template> = TEMPLATES
         .iter()
         .filter_map(|name| vectorwaraq_engine::cmd::newdoc::find(&app.session, name))
-        .map(|s| Template::new(s.name.clone(), s.name.clone(), s.size_label()).page(s.width, s.height))
+        .map(|s| Template::new(s.name.clone(), tl!(s.name.as_str()), s.size_label()).page(s.width, s.height))
         .collect();
     let mut links = vec![];
     for ((label, url), icon) in crate::community::link_urls(app).into_iter().zip(LINK_ICONS) {
@@ -127,10 +127,10 @@ fn learn(ui: &mut Ui, pressed: &mut Option<(&'static str, serde_json::Value)>) {
             for skill in SKILLS {
                 let card = Stack::new().surface(SurfaceKind::Raised).pad(Pad::Regular).gap(Gap::Stack).fill_width();
                 let _ = card.show(ui, |ui, _| {
-                    let _ = Text::new(skill.title).role(TypeRole::BodyStrong).show(ui);
+                    let _ = Text::new(tl!(skill.title)).role(TypeRole::BodyStrong).show(ui);
                     let _ = Stack::new().gap(Gap::PageLink).show(ui, |ui, _| {
                         for t in skill.tutorials {
-                            if clicked(&Link::new(t.title).id_salt(t.id).show(ui)) {
+                            if clicked(&Link::new(tl!(t.title)).id_salt(t.id).show(ui)) {
                                 tutorial = Some(t.id);
                             }
                         }

@@ -600,7 +600,6 @@ impl VectorwaraqApp {
         // the density of the display that shows it.
         self.settle_screen_ppi_if_changed();
         self.refresh_replace_font_warning(false);
-        updates_ui::tick(self, ctx);
         // Read the system clipboard only when that alone decides whether Paste is enabled. A
         // background thread reads it where the host gives one (an unresponsive owner must never
         // stall the frame loop); otherwise, or once that thread is gone, it is read here, at most a
@@ -790,7 +789,6 @@ impl VectorwaraqApp {
             self.perf.early_events_ms = 0.0;
         }
         self.adopt_context(&ctx);
-        updates_ui::frame_drawn(self, &ctx);
         self.note_confined_drop(&ctx);
         let confined = self.automation_scope(&ctx);
         if let Err(msg) = file_access::confine(confined.as_ref(), || {
@@ -866,6 +864,7 @@ impl VectorwaraqApp {
             .screen_mode(Bind::given(given))
             .allow_reveal(!self.ui.presenting())
             .body(|ui, cx, app: &mut VectorwaraqApp| {
+                crate::updates_ui::show(app, ui);
                 panel_docking::show(app, ui, cx.shell().is_some_and(|shell| shell.panels_hidden()));
                 crate::place::window_files(app, ui);
             });

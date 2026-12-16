@@ -607,17 +607,6 @@ fn log_startup(nightly: bool) {
     }
 }
 
-/// Windows: the update helper is a copy of this program started with `--finish-update`. Nightly is
-/// updated by the Launcher, so it never starts one (`build_flavor` keeps its updater off).
-#[cfg(windows)]
-fn finish_pending_update(nightly: bool) {
-    if !nightly
-        && let Some(result) = waraq::update::self_update::finish(&vectorwaraq_ui_egui::UPDATE_APP, &std::env::args_os().skip(1).collect::<Vec<_>>())
-    {
-        std::process::exit(i32::from(result.is_err()));
-    }
-}
-
 fn main() -> std::process::ExitCode {
     // A copy of this program started with `--dwg-worker` alone converts one DWG drawing and exits,
     // before the launch profile, the logger or any window.
@@ -631,8 +620,6 @@ fn main() -> std::process::ExitCode {
     // DWG drawings open through that copy, so a damaged file can't end this process.
     vectorwaraq_engine::dwg::use_own_worker();
     let nightly = launch_profile::current().is_nightly();
-    #[cfg(windows)]
-    finish_pending_update(nightly);
     // Before any thread starts: the pointer must find a cursor theme on Wayland (#2450).
     #[cfg(target_os = "linux")]
     cursor_theme::apply();

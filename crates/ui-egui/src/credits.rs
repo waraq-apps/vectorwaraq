@@ -74,7 +74,15 @@ pub(crate) fn title_words(app: &VectorwaraqApp) -> Option<WordRows> {
     let open = app.dialogs()?.with(|host| host.is_open::<HostedAbout>());
     let title = waraq::i18n::Word::keyed("aboutDialog.title", "About {app}");
     // The framework falls back to English unless the text keeps `{app}`.
-    open.then(|| WordRows::new().row(title, tl!("About VectorWaraq").replace(tl!("VectorWaraq"), "{app}")))
+    open.then(|| {
+        let mut text = tl!("About VectorWaraq").replace(tl!("VectorWaraq"), "{app}");
+        // The title is laid out left to right: a closing right-to-left mark keeps a Hebrew or Arabic title in its own
+        // order around the app name, which the framework inserts as an isolate.
+        if text.chars().any(|c| ('\u{0590}'..='\u{08FF}').contains(&c)) {
+            text.push('\u{200F}');
+        }
+        WordRows::new().row(title, text)
+    })
 }
 
 /// Help › About: opens the dialog on the window's host unless it is open. Before the window's first

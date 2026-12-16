@@ -6,18 +6,6 @@
 #![forbid(unsafe_code)]
 #![doc(test(attr(forbid(unsafe_code))))]
 
-/// VectorWaraq as waraq-update knows it, with its 128 px icon and accent colour: the update
-/// prompt shows both, and an AppImage's menu entry gets the icon.
-#[cfg(not(target_arch = "wasm32"))]
-pub const UPDATE_APP: waraq::update::app::App = waraq::update::app::App {
-    icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/com.waraqapps.vectorwaraq.png")),
-    accent: Some([0x6b, 0x8e, 0x23]),
-    name: "VectorWaraq",
-    repo: "waraq-apps/vectorwaraq",
-    developer: "Waraq",
-    ..waraq::update::suite::VECTORWARAQ
-};
-
 /// Translate a UI string literal into the language the UI is drawn in (see [`i18n`]).
 #[macro_export]
 macro_rules! tl {

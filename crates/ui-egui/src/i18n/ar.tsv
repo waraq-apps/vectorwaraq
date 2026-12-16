@@ -178,6 +178,22 @@
 	<Opacity Mask>	<قناع العتامة>
 @msg	<{_1}> isn't an element of an SVG filter	<{_1}> ليس عنصرًا من عناصر مرشح SVG
 	@{login}: {prs}, {commits}, +{added} / −{deleted} lines (Δ {delta}), +{binary_added} / −{binary_deleted} binary assets, {first} – {last}	@{login}: {prs}، {commits}، +{added} / −{deleted} سطر (Δ {delta})، +{binary_added} / −{binary_deleted} أصل ثنائي، {first} – {last}
+	Add a gradient	أضف تدرجًا لونيًا
+	Add a headline	أضف عنوانًا
+	Apply color	تطبيق الألوان
+	Best of VectorWaraq	أبرز ما في متجهات ورق
+	Combine shapes into one	ادمج الأشكال في شكل واحد
+	Copy colors from other art	انسخ الألوان من رسم آخر
+	Draw and build	ارسم وركّب
+	Draw and color a shape	ارسم شكلًا ولوّنه
+	Draw paths with the Pen	ارسم المسارات بأداة القلم
+	Draw smooth curves	ارسم منحنيات ناعمة
+	Fill and stroke	التعبئة والحد
+	Flow text into a shape	صبّ النص داخل شكل
+	Set type	تنسيق النصوص
+	Sketch with the Pencil	ارسم تخطيطًا بأداة قلم الرصاص
+	Turn type into shapes	حوّل النص إلى أشكال
+	Type along a path	اكتب على امتداد مسار
 	[1P-High View]	[1P-عرض مرتفع]
 	[1P-Low View]	[1P-عرض منخفض]
 	[1P-Normal View]	[1P-عرض عادي]

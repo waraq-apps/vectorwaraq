@@ -21,7 +21,7 @@ vectorwaraq-text = { workspace = true }
 # Shared across the Waraq suite: the UI runtime and its eframe hooks, settings, control server, file dialogs, the window
 # frame policy and placement store (so VectorWaraq matches the rest on Linux, see #217), printing and
 # the update client.
-waraq = { workspace = true, features = ["ui", "ui-app", "settings", "automation", "platform", "window", "dialogs", "print", "update"] }
+waraq = { workspace = true, features = ["ui", "ui-app", "settings", "automation", "platform", "window", "dialogs", "print"] }
 waraq-nightly = { workspace = true }
 eframe = { workspace = true, features = ["clipboard", "default_fonts", "wayland", "x11"] }
 egui = { workspace = true }
