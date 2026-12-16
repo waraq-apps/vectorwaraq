@@ -78,9 +78,6 @@ jobs:
       - name: Fetch the private licence library over SSH
         shell: bash
         run: git config --global url."ssh://git@github.com/waraq-apps/waraq-licence".insteadOf "https://github.com/waraq-apps/waraq-licence"
-      - name: Settle Cargo.lock (new waraq-libs tag, once)
-        shell: bash
-        run: cargo fetch
       - uses: taiki-e/install-action@v2
         with:
           tool: nextest@0.9.150
@@ -147,14 +144,6 @@ jobs:
       - name: Fetch the private licence library over SSH
         shell: bash
         run: git config --global url."ssh://git@github.com/waraq-apps/waraq-licence".insteadOf "https://github.com/waraq-apps/waraq-licence"
-      - name: Settle Cargo.lock (new waraq-libs tag, once)
-        shell: bash
-        run: cargo fetch
-      - uses: actions/upload-artifact@v4
-        with:
-          name: cargo-lock
-          path: Cargo.lock
-          retention-days: 1
       - name: Build (release, static CRT)
         shell: pwsh
         env:
