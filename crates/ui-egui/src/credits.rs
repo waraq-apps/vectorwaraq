@@ -3,6 +3,7 @@
 //! build.rs from contributors/contributors.json; nothing is read at run time.
 
 use waraq::ui::patterns::form_dialogs::{AboutInfo, AboutLink, Credits, HostedAbout};
+use waraq::ui::runtime::env::WordRows;
 
 use crate::VectorwaraqApp;
 
@@ -60,6 +61,14 @@ pub fn about_info(app: &mut VectorwaraqApp) -> AboutInfo {
         .built_with(built_with)
         .icon(crate::brand::image());
     info
+}
+
+/// The words that title About with the app's name in the interface language while it is open, for the window's shell
+/// to show it under: the framework's "About {app}" title has no translation of its own.
+pub(crate) fn title_words(app: &VectorwaraqApp) -> Option<WordRows> {
+    let open = app.dialogs()?.with(|host| host.is_open::<HostedAbout>());
+    let title = waraq::i18n::Word::keyed("aboutDialog.title", "About {app}");
+    open.then(|| WordRows::new().row(title, tl!("About VectorWaraq")))
 }
 
 /// Help › About: opens the dialog on the window's host unless it is open. Before the window's first

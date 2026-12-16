@@ -194,7 +194,7 @@ pub use new_document::{create_without_dialog as new_document_without_dialog, ope
 /// The words the window's shell shows its dialogs under: the rows of the open dialogs whose framework words VectorWaraq
 /// changes for now (`print::title_words`, `new_document::name_words`), or `None` when no such dialog is open.
 pub(crate) fn shell_words(app: &crate::VectorwaraqApp) -> Option<waraq::ui::runtime::env::WordRows> {
-    [print::title_words(app), new_document::name_words(app)]
+    [print::title_words(app), new_document::name_words(app), crate::credits::title_words(app)]
         .into_iter()
         .flatten()
         .reduce(|rows, more| more.iter().fold(rows, |rows, (word, text)| rows.row(word, text)))
