@@ -7562,6 +7562,7 @@ dependencies = [
  "waraq",
  "waraq-dwg",
  "waraq-image-codecs",
+ "waraq-site-update",
  "wat",
  "web-time",
 ]
@@ -8555,6 +8556,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "waraq-site-update"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=site-update-v1.0.0#a6912d975e869612c50b61a22c3fbab65c570462"
+dependencies = [
+ "base64 0.22.1",
+ "egui",
+ "flate2",
+ "p256",
+ "serde_json",
+ "sha2 0.10.9",
+ "ureq",
+ "waraq-egui-kit",
+ "waraq-update-notice",
+ "zip",
+]
+
+[[package]]
 name = "waraq-stream-codecs"
 version = "0.1.0"
 source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.3-vectorwaraq#fb4cbb7eee10dfe3bf2e18253b2ca7c3fd3cb54c"
@@ -8902,6 +8920,15 @@ dependencies = [
  "winreg",
  "winsafe",
  "zip",
+]
+
+[[package]]
+name = "waraq-update-notice"
+version = "0.1.0"
+source = "git+https://github.com/waraq-apps/waraq-libs?tag=v1.0.6-update-notice#39dfbb75899469185778a8dfc9a93a44913f6694"
+dependencies = [
+ "serde_json",
+ "ureq",
 ]
 
 [[package]]
