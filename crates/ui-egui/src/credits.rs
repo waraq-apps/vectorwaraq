@@ -56,19 +56,25 @@ pub fn about_info(app: &mut VectorwaraqApp) -> AboutInfo {
         built_with.push('\n');
         built_with.push_str(&crate::i18n::fmt(tl!("Graphics: {adapter}"), &[("adapter", adapter.as_str())]));
     }
-    let info = AboutInfo::new(crate::os_window::name(), tl!("Open-source vector illustration in pure Rust."), crate::os_window::version())
+    let info = AboutInfo::new(about_name(),tl!("Open-source vector illustration in pure Rust."), crate::os_window::version())
         .links(links)
         .built_with(built_with)
         .icon(crate::brand::image());
     info
 }
 
-/// The words that title About with the app's name in the interface language while it is open, for the window's shell
-/// to show it under: the framework's "About {app}" title has no translation of its own.
+/// The app's name as About shows it: in the interface language, or the launch identity's own name.
+fn about_name() -> &'static str {
+    if crate::os_window::stable_services_allowed() { tl!("VectorWaraq") } else { crate::os_window::name() }
+}
+
+/// The words that title About in the interface language while it is open, for the window's shell to show it under:
+/// the framework's "About {app}" title has no translation of its own.
 pub(crate) fn title_words(app: &VectorwaraqApp) -> Option<WordRows> {
     let open = app.dialogs()?.with(|host| host.is_open::<HostedAbout>());
     let title = waraq::i18n::Word::keyed("aboutDialog.title", "About {app}");
-    open.then(|| WordRows::new().row(title, tl!("About VectorWaraq")))
+    // The framework falls back to English unless the text keeps `{app}`.
+    open.then(|| WordRows::new().row(title, tl!("About VectorWaraq").replace(tl!("VectorWaraq"), "{app}")))
 }
 
 /// Help › About: opens the dialog on the window's host unless it is open. Before the window's first
