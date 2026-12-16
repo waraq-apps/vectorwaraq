@@ -1,6 +1,6 @@
-# VectorWaraq: the only workflow of this fork. Tests, then the Windows x64 portable zip, released as
-# v<version>-waraq.<N> (N = one more than the highest published revision of that version) only when
-# every test leg and the build passed, and only for a hand-started run or a commit marked [release].
+# VectorWaraq: the only workflow of this fork. Tests, then the Windows x64 portable zip, kept as a run
+# artifact named after v<version>-waraq.<N> (N = one more than the highest tagged revision of that
+# version). It never creates a GitHub release: publishing happens on the Waraq site, outside this repo.
 # No MSI, no code signing.
 name: Build Windows (VectorWaraq)
 
@@ -173,8 +173,8 @@ jobs:
           }
           if (-not $Version) { throw 'no workspace version' }
           $pattern = "^v$([regex]::Escape($Version))-waraq\.(\d+)$"
-          $tags = @(gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name')
-          if ($LASTEXITCODE -ne 0) { throw 'could not list the releases' }
+          $tags = @(gh api "repos/$env:GITHUB_REPOSITORY/git/matching-refs/tags/v" --jq '.[].ref | ltrimstr("refs/tags/")')
+          if ($LASTEXITCODE -ne 0) { throw 'could not list the tags' }
           $last = 0
           foreach ($t in $tags) { if ($t -match $pattern -and [int]$Matches[1] -gt $last) { $last = [int]$Matches[1] } }
           $Revision = $last + 1
@@ -261,38 +261,3 @@ jobs:
       - name: Arabic render check
         shell: bash
         run: bash .waraq-libs/tools/arabic-check/run.sh Cargo.toml
-
-  # Publishes only when the build AND every test leg passed.
-  release:
-    name: GitHub release
-    needs: [build, tests, arabic]
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[release]')
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: ${{ needs.build.outputs.name }}
-          path: dist
-      - name: Create release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          NAME: ${{ needs.build.outputs.name }}
-          TAG: ${{ needs.build.outputs.tag }}
-          SHA256: ${{ needs.build.outputs.sha }}
-          SIZE: ${{ needs.build.outputs.size }}
-        run: |
-          set -euo pipefail
-          zip="dist/$NAME.zip"
-          echo "$SHA256  $zip" | sha256sum -c -
-          {
-            echo "VectorWaraq portable build for Windows x64."
-            echo
-            echo "- File: \`$NAME.zip\` ($SIZE bytes)"
-            echo "- SHA-256: \`$SHA256\`"
-            echo "- Commit: $GITHUB_SHA"
-            echo "- Not code-signed."
-            echo "- Documents, settings and presets saved by 0.25.3 are not read by this version."
-          } > notes.md
-          gh release create "$TAG" "$zip" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "VectorWaraq $TAG" --notes-file notes.md
